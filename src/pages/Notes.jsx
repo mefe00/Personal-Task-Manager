@@ -52,10 +52,7 @@ export default function Notes() {
     <div>
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-3">
-          <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-blue-500/15 text-blue-500">
-            <StickyNote className="w-6 h-6" />
-          </div>
+        <h1 className="text-3xl sm:text-[2.5rem] leading-tight text-slate-900 dark:text-white mb-2">
           Notes
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
@@ -116,7 +113,7 @@ export default function Notes() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: Math.min(index * 0.04, 0.4) }}
-                className="break-inside-avoid mb-5 bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl p-5"
+                className="break-inside-avoid mb-5 panel rounded-2xl p-5"
               >
                 <p className="text-sm text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words leading-relaxed">
                   {note.content}

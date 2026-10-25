@@ -135,7 +135,7 @@ export default function TeamTab({
               placeholder="user@example.com or Full Name"
               disabled={!isAdmin}
               className={cn(
-                'w-full pl-9 pr-9 py-2 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20',
+                'w-full pl-9 pr-9 py-2 rounded-xl bg-field border border-line',
                 'text-slate-900 dark:text-white placeholder-slate-400',
                 'focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all',
                 'disabled:opacity-50'
@@ -148,7 +148,7 @@ export default function TeamTab({
 
           {/* Suggestions */}
           {(results.length > 0 || searchError) && (
-            <div className="absolute z-20 mt-1 w-full rounded-xl overflow-hidden bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/30 dark:border-white/10 shadow-glass">
+            <div className="absolute z-20 mt-1 w-full rounded-xl overflow-hidden panel">
               {searchError ? (
                 <p className="px-3 py-2 text-xs text-red-500">{searchError}</p>
               ) : (
@@ -157,7 +157,7 @@ export default function TeamTab({
                     key={u.id}
                     type="button"
                     onClick={() => handleSelect(u)}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-white/50 dark:hover:bg-white/10 transition-colors"
+                    className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-ink/5 transition-colors"
                   >
                     <Avatar
                       profile={{
@@ -217,7 +217,7 @@ export default function TeamTab({
             value={inviteRole}
             onChange={(e) => setInviteRole(e.target.value)}
             disabled={!isAdmin}
-            className="px-3 py-2 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+            className="px-3 py-2 rounded-xl bg-field border border-line text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50"
           >
             <option value="member">Member</option>
             <option value="admin">Admin</option>
@@ -229,7 +229,7 @@ export default function TeamTab({
           disabled={inviting || !isAdmin || (!selected && !query.includes('@'))}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold shadow-neon disabled:opacity-50"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold shadow-neon disabled:opacity-50"
         >
           {inviting ? (
             <motion.span
@@ -281,7 +281,7 @@ export default function TeamTab({
               {members.map((m) => (
                 <div
                   key={m.id}
-                  className="flex items-center gap-3 p-2 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10"
+                  className="flex items-center gap-3 p-2 rounded-xl bg-well border border-line"
                 >
                   <Avatar profile={m} />
                   <div className="flex-1 truncate">

@@ -141,7 +141,7 @@ export default function TaskEditorModal({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="What needs to be done?"
-            className="w-full px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
+            className="w-full px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
           />
         </div>
 
@@ -160,7 +160,7 @@ export default function TaskEditorModal({
                   'px-3 py-2.5 rounded-xl text-sm font-semibold capitalize transition-all border',
                   priority === opt.value
                     ? cn(opt.color, 'border-transparent shadow-neon')
-                    : 'bg-white/40 dark:bg-white/5 border-white/30 dark:border-white/20 text-slate-600 dark:text-slate-300'
+                    : 'bg-well border-line text-slate-600 dark:text-slate-300'
                 )}
               >
                 {opt.label}
@@ -180,7 +180,7 @@ export default function TaskEditorModal({
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="Design, Bug, Urgent (comma separated)"
-              className="w-full px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
+              className="w-full px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
             />
           </div>
         )}
@@ -195,7 +195,7 @@ export default function TaskEditorModal({
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="w-full px-3 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
+              className="w-full px-3 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
             />
           </div>
           <div>
@@ -206,7 +206,7 @@ export default function TaskEditorModal({
               type="time"
               value={timeSlot}
               onChange={(e) => setTimeSlot(e.target.value)}
-              className="w-full px-3 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
+              className="w-full px-3 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
             />
           </div>
         </div>
@@ -220,7 +220,7 @@ export default function TaskEditorModal({
             <select
               value={kanbanStatus}
               onChange={(e) => setKanbanStatus(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
+              className="w-full px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
             >
               <option value="todo">To Do</option>
               <option value="in_progress">In Progress</option>
@@ -238,7 +238,7 @@ export default function TaskEditorModal({
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
               Select one or more tasks that must be completed before this one.
             </p>
-            <div className="space-y-1 max-h-44 overflow-y-auto rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 p-2">
+            <div className="space-y-1 max-h-44 overflow-y-auto rounded-xl bg-field border border-line p-2">
               {availableTasks
                 .filter((t) => t.id !== task?.id)
                 .map((t) => {
@@ -246,7 +246,7 @@ export default function TaskEditorModal({
                   return (
                     <label
                       key={t.id}
-                      className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-white/50 dark:hover:bg-white/10 cursor-pointer transition-colors"
+                      className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-ink/5 cursor-pointer transition-colors"
                     >
                       <input
                         type="checkbox"
@@ -257,7 +257,7 @@ export default function TaskEditorModal({
                             : dependents.filter((id) => id !== t.id)
                           setDependents(next)
                         }}
-                        className="w-4 h-4 rounded border-white/30 dark:border-white-20 text-neon-purple focus:ring-neon-purple/50"
+                        className="w-4 h-4 rounded border-line text-neon-purple focus:ring-neon-purple/50"
                       />
                       <span
                         className={cn(
@@ -292,14 +292,14 @@ export default function TaskEditorModal({
         </div>
 
         {/* Sticky footer - always visible while content scrolls */}
-        <div className="shrink-0 sticky bottom-0 -mx-6 -mb-6 px-6 py-4 mt-4 border-t border-white/20 dark:border-white/10 bg-glass-light dark:bg-glass-dark backdrop-blur-xl">
+        <div className="shrink-0 sticky bottom-0 -mx-6 -mb-6 px-6 py-4 mt-4 border-t border-line bg-glass-light dark:bg-glass-dark backdrop-blur-xl">
           <div className="flex gap-3">
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-700 dark:text-slate-300 font-medium transition-all"
+              className="flex-1 py-3 rounded-xl bg-field border border-line text-slate-700 dark:text-slate-300 font-medium transition-all"
             >
               Cancel
             </motion.button>
@@ -308,7 +308,7 @@ export default function TaskEditorModal({
               whileTap={{ scale: 0.98 }}
               type="submit"
               disabled={saving}
-              className="flex-1 py-3 rounded-xl bg-gradient-to-r from-neon-purple to-neon-pink text-white font-semibold shadow-neon transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-neon transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? (
                 <span className="inline-flex items-center gap-2">

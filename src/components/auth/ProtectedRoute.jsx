@@ -13,11 +13,11 @@ export default function ProtectedRoute({ children }) {
   // Show loading state while checking auth
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
+      <div className="canvas min-h-screen flex items-center justify-center">
         <motion.div
           animate={{ rotate: 360 }}
           transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
-          className="w-12 h-12 rounded-full border-4 border-neon-purple/30 border-t-neon-purple"
+          className="w-8 h-8 rounded-full border-[3px] border-blue-500/20 border-t-blue-500"
         />
       </div>
     )

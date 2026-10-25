@@ -63,6 +63,25 @@ export function AuthProvider({ children }) {
     return { error }
   }
 
+  /**
+   * Email a password-reset link. The link signs the user in on
+   * /update-password, where they choose a new password.
+   */
+  const resetPassword = async (email) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/update-password`,
+    })
+    return { error }
+  }
+
+  /**
+   * Set a new password for the signed-in user (also used after a reset link)
+   */
+  const updatePassword = async (password) => {
+    const { error } = await supabase.auth.updateUser({ password })
+    return { error }
+  }
+
   const value = {
     user,
     session,
@@ -70,6 +89,8 @@ export function AuthProvider({ children }) {
     signIn,
     signUp,
     signOut,
+    resetPassword,
+    updatePassword,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import {
   Save,
   User,
@@ -18,11 +18,16 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import { usePreferences } from '../contexts/PreferencesContext'
 import { useTheme, DEFAULT_PRESET } from '../contexts/ThemeContext'
+import AssistantCard from '../components/settings/AssistantCard'
+import VoiceCard from '../components/settings/VoiceCard'
+import NewsSourcesCard from '../components/settings/NewsSourcesCard'
+import NotificationsCard from '../components/settings/NotificationsCard'
 
 /**
  * Settings page - Profile management and preferences.
- * Fetch/update full_name and avatar_url from profiles table,
- * plus theme toggle (dark/light).
+ * Fetch/update full_name and avatar_url from profiles table, theme toggle
+ * (dark/light), Theme Studio, the AI assistant key, custom RSS news sources
+ * and email-webhook notifications.
  */
 export default function Settings() {
   const { user } = useAuth()
@@ -37,6 +42,7 @@ export default function Settings() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [savingTheme, setSavingTheme] = useState(false)
   const backgroundInputRef = useRef(null)
+  const { hash } = useLocation()
 
   const themeConfig = preferences?.theme_config || {}
   const activePresetLabel = presets[activePreset]?.label || presets[DEFAULT_PRESET].label
@@ -113,6 +119,12 @@ export default function Settings() {
       isMounted = false
     }
   }, [user])
+
+  // Deep links such as /settings#assistant scroll to their card once it renders.
+  const ready = !loading && !preferencesLoading
+  useEffect(() => {
+    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [ready, hash])
 
   /**
    * Upload a profile picture to the `avatars` bucket and store the
@@ -194,7 +206,7 @@ export default function Settings() {
   return (
     <div className="max-w-2xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-1">
+        <h1 className="text-3xl sm:text-[2.5rem] leading-tight text-slate-900 dark:text-white mb-2">
           Settings
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
@@ -226,7 +238,7 @@ export default function Settings() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl p-6"
+            className="panel rounded-2xl p-6"
           >
             <div className="flex items-center gap-3 mb-6">
               <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-500/15 text-blue-500">
@@ -247,10 +259,13 @@ export default function Settings() {
                   type="email"
                   value={email}
                   disabled
-                  className="w-full px-4 py-3 rounded-xl bg-white/30 dark:bg-white/5 border border-white/30 dark:border-white/20 text-slate-500 dark:text-slate-400 cursor-not-allowed"
+                  className="w-full px-4 py-3 rounded-xl bg-well border border-line text-slate-500 dark:text-slate-400 cursor-not-allowed"
                 />
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Email cannot be changed (managed by Supabase Auth)
+                  Email cannot be changed (managed by Supabase Auth).{' '}
+                  <Link to="/update-password" className="text-blue-600 dark:text-blue-400 font-medium hover:underline">
+                    Change password
+                  </Link>
                 </p>
               </div>
 
@@ -264,7 +279,7 @@ export default function Settings() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Your full name"
-                  className="w-full px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
                 />
               </div>
 
@@ -276,7 +291,7 @@ export default function Settings() {
 
                 <div className="flex items-center gap-4">
                   {/* Preview */}
-                  <div className="flex items-center justify-center w-16 h-16 rounded-full overflow-hidden bg-gradient-to-br from-neon-purple to-neon-pink text-white font-bold text-xl shrink-0">
+                  <div className="flex items-center justify-center w-16 h-16 rounded-full overflow-hidden bg-blue-600 hover:bg-blue-700 text-white font-bold text-xl shrink-0">
                     {avatarUrl ? (
                       <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
                     ) : (
@@ -286,7 +301,7 @@ export default function Settings() {
 
                   <div className="flex-1 space-y-2">
                     {/* Upload button */}
-                    <label className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer hover:bg-white/60 dark:hover:bg-white/10 transition-colors">
+                    <label className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-field border border-line text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer hover:bg-ink/5 transition-colors">
                       {uploadingAvatar ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
@@ -321,7 +336,7 @@ export default function Settings() {
                   value={avatarUrl}
                   onChange={(e) => setAvatarUrl(e.target.value)}
                   placeholder="…or paste an image URL"
-                  className="w-full mt-3 px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
+                  className="w-full mt-3 px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
                 />
               </div>
 
@@ -331,7 +346,7 @@ export default function Settings() {
                 whileTap={{ scale: 0.98 }}
                 type="submit"
                 disabled={saving}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-neon-purple to-neon-pink text-white font-semibold shadow-neon transition-all disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-neon transition-all disabled:opacity-50"
               >
                 {saving ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -348,7 +363,7 @@ export default function Settings() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl p-6"
+            className="panel rounded-2xl p-6"
           >
             <div className="flex items-center gap-3 mb-6">
               <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-neon-cyan/20 text-neon-cyan">
@@ -359,7 +374,7 @@ export default function Settings() {
               </h2>
             </div>
 
-            <div className="flex items-center justify-between p-4 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10">
+            <div className="flex items-center justify-between p-4 rounded-xl bg-well border border-line">
               <div>
                 <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
                   Theme Mode
@@ -373,7 +388,7 @@ export default function Settings() {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={toggleTheme}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-neon-purple to-neon-pink text-white text-sm font-semibold shadow-neon transition-all"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-neon transition-all"
               >
                 {theme === 'dark' ? (
                   <>
@@ -395,7 +410,7 @@ export default function Settings() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15 }}
-            className="bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl p-6"
+            className="panel rounded-2xl p-6"
           >
             <div className="flex items-center gap-3 mb-6">
               <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-500/15 text-blue-500">
@@ -416,7 +431,7 @@ export default function Settings() {
             </div>
 
             {/* Time-of-day toggle */}
-            <label className="flex items-center justify-between gap-4 p-4 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 cursor-pointer">
+            <label className="flex items-center justify-between gap-4 p-4 rounded-xl bg-well border border-line cursor-pointer">
               <div>
                 <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
                   Match background to time of day
@@ -429,7 +444,7 @@ export default function Settings() {
                 type="checkbox"
                 checked={isDynamic}
                 onChange={(e) => handleDynamicToggle(e.target.checked)}
-                className="w-5 h-5 shrink-0 rounded border-white/30 text-blue-500 focus:ring-blue-500/50"
+                className="w-5 h-5 shrink-0 rounded border-line text-blue-500 focus:ring-blue-500/50"
               />
             </label>
 
@@ -442,7 +457,7 @@ export default function Settings() {
                 value={themeConfig.preset || DEFAULT_PRESET}
                 onChange={(e) => handlePresetChange(e.target.value)}
                 disabled={isDynamic}
-                className="w-full px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {Object.entries(presets).map(([key, preset]) => (
                   <option key={key} value={key}>
@@ -463,11 +478,11 @@ export default function Settings() {
                       disabled={isDynamic}
                       title={preset.label}
                       aria-label={`Use the ${preset.label} background`}
-                      style={{ backgroundImage: preset[theme] || preset.light }}
+                      style={{ backgroundImage: preset.swatch }}
                       className={`relative w-14 h-10 rounded-lg border-2 transition-all disabled:cursor-not-allowed ${
                         isActive
                           ? 'border-blue-500 shadow-neon'
-                          : 'border-white/30 dark:border-white/10 hover:border-blue-400/60'
+                          : 'border-line hover:border-blue-400/60'
                       }`}
                     >
                       {isActive && (
@@ -496,12 +511,12 @@ export default function Settings() {
                   type="url"
                   defaultValue={themeConfig.backgroundImage || ''}
                   placeholder="https://images.example.com/background.jpg"
-                  className="flex-1 px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                  className="flex-1 px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
                 />
                 <button
                   type="submit"
                   disabled={savingTheme}
-                  className="px-5 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 text-white text-sm font-semibold shadow-neon transition-all disabled:opacity-50"
+                  className="px-5 py-3 rounded-xl bg-blue-600 text-white text-sm font-semibold shadow-neon transition-all disabled:opacity-50"
                 >
                   Apply
                 </button>
@@ -512,6 +527,11 @@ export default function Settings() {
               </p>
             </form>
           </motion.div>
+
+          <AssistantCard />
+          <VoiceCard />
+          <NewsSourcesCard />
+          <NotificationsCard />
         </div>
       )}
     </div>

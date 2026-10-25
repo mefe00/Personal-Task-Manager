@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import { useTasks } from '../hooks/useTasks'
 import TaskItem from '../components/tasks/TaskItem'
 import TaskEditorModal from '../components/tasks/TaskEditorModal'
+import ActivePill from '../components/ui/ActivePill'
 import { buildTaskTree, filterTreeByDateRange, getDateRange, collectDescendantIds, cn } from '../lib/utils'
 
 const TABS = [
@@ -149,9 +150,9 @@ export default function TaskView() {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-1">
+          <h1 className="text-3xl sm:text-[2.5rem] leading-tight text-slate-900 dark:text-white mb-2">
             Tasks
           </h1>
           <p className="text-slate-600 dark:text-slate-400">
@@ -163,7 +164,7 @@ export default function TaskView() {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           onClick={() => setAddingRootTask(!addingRootTask)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-neon-purple to-neon-pink text-white font-semibold shadow-neon hover:shadow-lg transition-all"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-neon hover:shadow-lg transition-all"
         >
           <Plus className="w-5 h-5" />
           New Task
@@ -171,7 +172,7 @@ export default function TaskView() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-6">
+      <div className="flex flex-wrap gap-2 mb-6">
         {TABS.map((tab) => (
           <motion.button
             key={tab.id}
@@ -179,12 +180,13 @@ export default function TaskView() {
             whileTap={{ scale: 0.95 }}
             onClick={() => setActiveTab(tab.id)}
             className={cn(
-              'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all',
+              'relative isolate flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-colors',
               activeTab === tab.id
-                ? 'bg-gradient-to-r from-neon-purple to-neon-pink text-white shadow-neon'
-                : 'bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-white/10'
+                ? 'border border-transparent text-white dark:text-slate-900'
+                : 'bg-well border border-line text-slate-600 dark:text-slate-300 hover:bg-ink/5'
             )}
           >
+            {activeTab === tab.id && <ActivePill layoutId="task-tab" className="bg-slate-900 dark:bg-white shadow-none" />}
             {tab.icon && <tab.icon className="w-4 h-4" />}
             {tab.label}
           </motion.button>
@@ -220,21 +222,21 @@ export default function TaskView() {
             onSubmit={handleAddRootTask}
             className="overflow-hidden mb-4"
           >
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10">
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-well border border-line">
               <input
                 type="text"
                 value={newRootTaskTitle}
                 onChange={(e) => setNewRootTaskTitle(e.target.value)}
                 placeholder="Task title..."
                 autoFocus
-                className="flex-1 px-3 py-2 rounded-lg bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50"
+                className="flex-1 px-3 py-2 rounded-lg bg-field border border-line text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50"
               />
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 type="submit"
                 disabled={submitting || !newRootTaskTitle.trim()}
-                className="px-4 py-2 rounded-lg bg-gradient-to-r from-neon-purple to-neon-pink text-white text-sm font-medium disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium disabled:opacity-50"
               >
                 {submitting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -276,7 +278,7 @@ export default function TaskView() {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => setAddingRootTask(true)}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-neon-purple to-neon-pink text-white font-semibold shadow-neon"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-neon"
             >
               <Plus className="w-5 h-5" />
               Create Task

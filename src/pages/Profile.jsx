@@ -11,7 +11,6 @@ import {
   Loader2,
   Save,
   Settings as SettingsIcon,
-  UserRound,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../contexts/AuthContext'
@@ -91,10 +90,7 @@ export default function Profile() {
     <div className="max-w-3xl mx-auto">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-3">
-          <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-blue-500/15 text-blue-500">
-            <UserRound className="w-6 h-6" />
-          </div>
+        <h1 className="text-3xl sm:text-[2.5rem] leading-tight text-slate-900 dark:text-white mb-2">
           Profile
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
@@ -116,10 +112,10 @@ export default function Profile() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl p-6"
+            className="panel rounded-2xl p-6"
           >
             <div className="flex items-center gap-5">
-              <div className="flex items-center justify-center w-16 h-16 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-blue-600 text-white font-bold text-xl shrink-0">
+              <div className="flex items-center justify-center w-16 h-16 rounded-full overflow-hidden bg-blue-600 text-white font-bold text-xl shrink-0">
                 {avatarUrl ? (
                   <img src={avatarUrl} alt={fullName} className="w-full h-full object-cover" />
                 ) : (
@@ -149,7 +145,7 @@ export default function Profile() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.08 }}
-            className="bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl p-6"
+            className="panel rounded-2xl p-6"
           >
             <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">
               Public Details
@@ -166,7 +162,7 @@ export default function Profile() {
                   rows={4}
                   defaultValue={preferences?.bio || ''}
                   placeholder="A short summary of what you build and work on."
-                  className="w-full px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all resize-none"
+                  className="w-full px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all resize-none"
                 />
               </div>
 
@@ -184,7 +180,7 @@ export default function Profile() {
                         name={field.key}
                         defaultValue={socials[field.key] || ''}
                         placeholder={field.placeholder}
-                        className="w-full pl-9 pr-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                        className="w-full pl-9 pr-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
                       />
                     </div>
                   </div>
@@ -196,7 +192,7 @@ export default function Profile() {
                 whileTap={{ scale: 0.98 }}
                 type="submit"
                 disabled={saving}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold shadow-neon transition-all disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-600 text-white font-semibold shadow-neon transition-all disabled:opacity-50"
               >
                 {saving ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -213,7 +209,7 @@ export default function Profile() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.16 }}
-            className="bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl p-6"
+            className="panel rounded-2xl p-6"
           >
             <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1">
               Completed Projects
@@ -241,7 +237,7 @@ export default function Profile() {
                 {completedProjects.map((project) => (
                   <div
                     key={project.id}
-                    className="p-4 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10"
+                    className="p-4 rounded-xl bg-well border border-line"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <h3 className="font-semibold text-slate-800 dark:text-slate-100 truncate">

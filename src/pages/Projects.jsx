@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import ActivePill from '../components/ui/ActivePill'
 import { Plus, FolderKanban, GitBranch, Trash2, Pencil, ExternalLink, Loader2, Send, ImagePlus } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useProjects } from '../hooks/useProjects'
@@ -220,14 +221,13 @@ export default function Projects() {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-1">
+          <h1 className="text-3xl sm:text-[2.5rem] leading-tight text-slate-900 dark:text-white mb-2">
             Projects
           </h1>
           <p className="text-slate-600 dark:text-slate-400">
-            Manage your software, design, marketing & web projects
-            <span className="text-neon-purple dark:text-neon-cyan"> — Click a project to manage its tasks</span>
+            Software, design, marketing and web projects. Open one to manage its tasks.
           </p>
         </div>
 
@@ -235,7 +235,7 @@ export default function Projects() {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           onClick={openCreateModal}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-neon-purple to-neon-pink text-white font-semibold shadow-neon hover:shadow-lg transition-all"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-neon hover:shadow-lg transition-all"
         >
           <Plus className="w-5 h-5" />
           New Project
@@ -256,12 +256,13 @@ export default function Projects() {
             whileTap={{ scale: 0.95 }}
             onClick={() => setStatusFilter(f.id)}
             className={cn(
-              'px-4 py-2 rounded-xl text-sm font-medium transition-all',
+              'relative isolate px-4 py-2 rounded-xl text-sm font-medium transition-colors',
               statusFilter === f.id
-                ? 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-neon'
-                : 'bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-white/10'
+                ? 'border border-transparent text-white dark:text-slate-900'
+                : 'bg-well border border-line text-slate-600 dark:text-slate-300 hover:bg-ink/5'
             )}
           >
+            {statusFilter === f.id && <ActivePill layoutId="project-filter" className="bg-slate-900 dark:bg-white shadow-none" />}
             {f.label}
           </motion.button>
         ))}
@@ -309,7 +310,7 @@ export default function Projects() {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-neon-purple to-neon-pink text-white font-semibold shadow-neon"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-neon"
           >
             <Plus className="w-5 h-5" />
             Create Project
@@ -336,7 +337,7 @@ export default function Projects() {
                 transition={{ delay: index * 0.05, duration: 0.3 }}
                 whileHover={{ y: -5, scale: 1.02 }}
                 onClick={() => navigate(`/projects/${project.id}`)}
-                className="cursor-pointer overflow-hidden bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl flex flex-col transition-shadow hover:shadow-neon"
+                className="cursor-pointer overflow-hidden panel rounded-2xl flex flex-col transition-shadow hover:shadow-neon"
               >
                 {/* Cover image (if any) */}
                 {project.cover_image_url && (
@@ -367,7 +368,7 @@ export default function Projects() {
                       whileHover={{ scale: 1.1 }}
                       whileTap={{ scale: 0.9 }}
                       onClick={(e) => openEditModal(e, project)}
-                      className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-white/10 transition-colors"
+                      className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-ink/5 transition-colors"
                       aria-label="Edit project"
                     >
                       <Pencil className="w-4 h-4" />
@@ -390,7 +391,7 @@ export default function Projects() {
                   </div>
 
                   {/* Project icon */}
-                  <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-neon-purple/20 to-neon-pink/20 text-neon-purple dark:text-neon-cyan mb-4">
+                  <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-500/10 text-neon-purple dark:text-neon-cyan mb-4">
                     <FolderKanban className="w-7 h-7" />
                   </div>
 
@@ -427,7 +428,7 @@ export default function Projects() {
                       whileTap={{ scale: 0.98 }}
                       onClick={(e) => handlePublishToPortfolio(e, project)}
                       disabled={publishingId === project.id}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-neon-cyan to-neon-green text-white text-sm font-semibold shadow-neon transition-all disabled:opacity-50"
+                      className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-neon-green text-white text-sm font-semibold shadow-neon transition-all disabled:opacity-50"
                     >
                       {publishingId === project.id ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -481,7 +482,7 @@ export default function Projects() {
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="e.g. Website Redesign"
               required
-              className="w-full px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
+              className="w-full px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
             />
           </div>
 
@@ -493,7 +494,7 @@ export default function Projects() {
             <select
               value={formData.status}
               onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
+              className="w-full px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
             >
               <option value="active">Active</option>
               <option value="on_hold">On Hold</option>
@@ -507,7 +508,7 @@ export default function Projects() {
               Cover Image
             </label>
             <div className="flex items-center gap-3">
-              <label className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-dashed border-white/40 dark:border-white/20 text-sm text-slate-600 dark:text-slate-300 cursor-pointer hover:bg-white/60 dark:hover:bg-white/10 transition-colors">
+              <label className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-well border border-dashed border-line text-sm text-slate-600 dark:text-slate-300 cursor-pointer hover:bg-ink/5 transition-colors">
                 {uploadingCover ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -526,7 +527,7 @@ export default function Projects() {
                 <img
                   src={formData.cover_image_url}
                   alt="Cover preview"
-                  className="w-14 h-14 rounded-xl object-cover border border-white/20 dark:border-white/10"
+                  className="w-14 h-14 rounded-xl object-cover border border-line"
                 />
               )}
             </div>
@@ -547,7 +548,7 @@ export default function Projects() {
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="What is this project about?"
               rows="3"
-              className="w-full px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all resize-none"
+              className="w-full px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all resize-none"
             />
           </div>
 
@@ -561,7 +562,7 @@ export default function Projects() {
               value={formData.github_repo_url}
               onChange={(e) => setFormData({ ...formData, github_repo_url: e.target.value })}
               placeholder="https://github.com/username/repo"
-              className="w-full px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
+              className="w-full px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
             />
           </div>
 
@@ -572,7 +573,7 @@ export default function Projects() {
               whileTap={{ scale: 0.98 }}
               type="button"
               onClick={() => setModalOpen(false)}
-              className="flex-1 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-700 dark:text-slate-300 font-medium transition-all"
+              className="flex-1 py-3 rounded-xl bg-field border border-line text-slate-700 dark:text-slate-300 font-medium transition-all"
             >
               Cancel
             </motion.button>
@@ -581,7 +582,7 @@ export default function Projects() {
               whileTap={{ scale: 0.98 }}
               type="submit"
               disabled={submitting}
-              className="flex-1 py-3 rounded-xl bg-gradient-to-r from-neon-purple to-neon-pink text-white font-semibold shadow-neon transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-neon transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? (
                 <span className="inline-flex items-center gap-2">

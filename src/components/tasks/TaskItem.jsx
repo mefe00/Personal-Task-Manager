@@ -188,9 +188,9 @@ export default function TaskItem({
         {/* Task row */}
         <div
           className={cn(
-            'flex items-center gap-2 px-3 py-2.5 rounded-xl',
-            'bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10',
-            'hover:bg-white/60 dark:hover:bg-white/10 transition-colors',
+            'flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2.5 rounded-xl',
+            'bg-well border border-line',
+            'hover:bg-ink/5 transition-colors',
             task.status && 'opacity-60'
           )}
         >
@@ -200,7 +200,7 @@ export default function TaskItem({
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
               onClick={() => setExpanded(!expanded)}
-              className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-white/10 transition-colors"
+              className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-ink/5 transition-colors"
               aria-label={expanded ? 'Collapse sub-tasks' : 'Expand sub-tasks'}
             >
               <motion.div
@@ -223,7 +223,7 @@ export default function TaskItem({
             className={cn(
               'flex items-center justify-center w-5 h-5 rounded-md border-2 transition-all shrink-0',
               task.status
-                ? 'bg-gradient-to-br from-neon-green to-neon-cyan border-transparent'
+                ? 'bg-neon-green border-transparent'
                 : 'border-slate-400 dark:border-slate-500 hover:border-neon-purple dark:hover:border-neon-cyan'
             )}
             aria-label={task.status ? 'Mark as incomplete' : 'Mark as complete'}
@@ -249,164 +249,167 @@ export default function TaskItem({
           {/* Title */}
           <span
             className={cn(
-              'flex-1 text-sm font-medium text-slate-800 dark:text-slate-200',
+              'flex-1 min-w-0 text-sm font-medium text-slate-800 dark:text-slate-200 break-words',
               task.status && 'line-through text-slate-400 dark:text-slate-500'
             )}
           >
             {task.title}
           </span>
 
-          {/* Quick description viewer (read-only) */}
-          {task.description && (
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={() => setShowDescription((v) => !v)}
-              className={cn(
-                'p-1.5 rounded-lg transition-colors shrink-0',
-                showDescription
-                  ? 'text-blue-500 bg-blue-500/10'
-                  : 'text-slate-500 dark:text-slate-400 hover:bg-blue-500/10 hover:text-blue-500'
-              )}
-              aria-label={showDescription ? 'Hide description' : 'Show description'}
-              title={showDescription ? 'Hide description' : 'Show description'}
-            >
-              <Eye className="w-4 h-4" />
-            </motion.button>
-          )}
+          {/* Meta + actions: a second line under the title on phones */}
+          <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto pl-[3.25rem] sm:pl-0">
+            {/* Quick description viewer (read-only) */}
+            {task.description && (
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setShowDescription((v) => !v)}
+                className={cn(
+                  'p-1.5 rounded-lg transition-colors shrink-0',
+                  showDescription
+                    ? 'text-blue-500 bg-blue-500/10'
+                    : 'text-slate-500 dark:text-slate-400 hover:bg-blue-500/10 hover:text-blue-500'
+                )}
+                aria-label={showDescription ? 'Hide description' : 'Show description'}
+                title={showDescription ? 'Hide description' : 'Show description'}
+              >
+                <Eye className="w-4 h-4" />
+              </motion.button>
+            )}
 
-          {/* Priority flag (only high/low) */}
-          {task.priority === 'high' && (
-            <Flag
-              className="w-4 h-4 text-red-500 shrink-0"
-              aria-label="High priority"
-              title="High priority"
-            />
-          )}
-          {task.priority === 'low' && (
-            <Flag
-              className="w-4 h-4 text-neon-green shrink-0"
-              aria-label="Low priority"
-              title="Low priority"
-            />
-          )}
+            {/* Priority flag (only high/low) */}
+            {task.priority === 'high' && (
+              <Flag
+                className="w-4 h-4 text-red-500 shrink-0"
+                aria-label="High priority"
+                title="High priority"
+              />
+            )}
+            {task.priority === 'low' && (
+              <Flag
+                className="w-4 h-4 text-neon-green shrink-0"
+                aria-label="Low priority"
+                title="Low priority"
+              />
+            )}
 
-          {/* Tags badges */}
-          {(task.tags || []).length > 0 && (
-            <div className="flex items-center gap-1 flex-wrap shrink-0">
-              {task.tags.map((tag, i) => (
-                <span
-                  key={i}
-                  className="px-2 py-0.5 rounded-md bg-neon-purple/10 text-neon-purple dark:text-neon-cyan text-xs font-medium"
+            {/* Tags badges */}
+            {(task.tags || []).length > 0 && (
+              <div className="flex items-center gap-1 flex-wrap shrink-0">
+                {task.tags.map((tag, i) => (
+                  <span
+                    key={i}
+                    className="px-2 py-0.5 rounded-md bg-neon-purple/10 text-neon-purple dark:text-neon-cyan text-xs font-medium"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {/* Due date / time badge */}
+            {(task.due_date || task.time_slot) && (
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-neon-cyan/10 text-neon-cyan text-xs font-medium shrink-0">
+                <Clock className="w-3 h-3" />
+                {task.due_date && new Date(task.due_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                {task.time_slot && ` ${task.time_slot.slice(0, 5)}`}
+              </span>
+            )}
+
+            {isOverdue && (
+              <motion.span
+                initial={{ scale: [1, 1.08, 1] }}
+                animate={{ rotate: [0, 1.5, -1.5, 0] }}
+                transition={{ repeat: Infinity, duration: 4, repeatType: 'reverse' }}
+                className="flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-red-500/20 text-red-500 text-xs font-semibold shrink-0"
+                title="This task is overdue"
+                aria-label="Overdue task"
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                Overdue
+              </motion.span>
+            )}
+
+            {/* Action buttons */}
+            <div className="flex items-center gap-0.5 ml-auto sm:ml-0 can-hover:opacity-0 can-hover:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+              {/* Calendar / schedule */}
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setShowDatePicker(!showDatePicker)}
+                className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-ink/5 transition-colors"
+                aria-label="Set due date"
+              >
+                <Calendar className="w-4 h-4" />
+              </motion.button>
+
+              {/* Today quick action — Add to Today, or Clear if already due today */}
+              {isDueToday ? (
+                <motion.button
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.9 }}
+                  onClick={handleClearDate}
+                  disabled={updating}
+                  className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-red-500/10 hover:text-red-500 transition-colors disabled:opacity-50"
+                  aria-label="Clear date (remove from today)"
+                  title="Clear date"
                 >
-                  {tag}
-                </span>
-              ))}
+                  <CalendarX2 className="w-4 h-4" />
+                </motion.button>
+              ) : (
+                <motion.button
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.9 }}
+                  onClick={handleAddToToday}
+                  disabled={updating}
+                  className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-amber-400/20 hover:text-amber-500 transition-colors disabled:opacity-50"
+                  aria-label="Add to today"
+                  title="Add to today"
+                >
+                  <Sun className="w-4 h-4" />
+                </motion.button>
+              )}
+
+              {/* Edit */}
+              {onEditTask && (
+                <motion.button
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => onEditTask(task)}
+                  className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-blue-500/10 hover:text-blue-500 transition-colors"
+                  aria-label="Edit task"
+                  title="Edit task"
+                >
+                  <Pencil className="w-4 h-4" />
+                </motion.button>
+              )}
+
+              {/* Add sub-task */}
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setAddingSubTask(!addingSubTask)}
+                className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-neon-purple/10 hover:text-neon-purple dark:hover:text-neon-cyan transition-colors"
+                aria-label="Add sub-task"
+              >
+                <Plus className="w-4 h-4" />
+              </motion.button>
+
+              {/* Delete */}
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => {
+                  if (window.confirm('Delete this task and all its sub-tasks?')) {
+                    onDeleteTask(task.id)
+                  }
+                }}
+                className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-red-500/10 hover:text-red-500 transition-colors"
+                aria-label="Delete task"
+              >
+                <Trash2 className="w-4 h-4" />
+              </motion.button>
             </div>
-          )}
-
-          {/* Due date / time badge */}
-          {(task.due_date || task.time_slot) && (
-            <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-neon-cyan/10 text-neon-cyan text-xs font-medium shrink-0">
-              <Clock className="w-3 h-3" />
-              {task.due_date && new Date(task.due_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-              {task.time_slot && ` ${task.time_slot.slice(0, 5)}`}
-            </span>
-          )}
-
-                    {isOverdue && (
-            <motion.span
-              initial={{ scale: [1, 1.08, 1] }}
-              animate={{ rotate: [0, 1.5, -1.5, 0] }}
-              transition={{ repeat: Infinity, duration: 4, repeatType: 'reverse' }}
-              className="flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-red-500/20 text-red-500 text-xs font-semibold shrink-0"
-              title="This task is overdue"
-              aria-label="Overdue task"
-            >
-              <AlertTriangle className="w-3.5 h-3.5" />
-              Overdue
-            </motion.span>
-          )}
-
-          {/* Action buttons */}
-          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-            {/* Calendar / schedule */}
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={() => setShowDatePicker(!showDatePicker)}
-              className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-white/10 transition-colors"
-              aria-label="Set due date"
-            >
-              <Calendar className="w-4 h-4" />
-            </motion.button>
-
-            {/* Today quick action — Add to Today, or Clear if already due today */}
-            {isDueToday ? (
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={handleClearDate}
-                disabled={updating}
-                className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-red-500/10 hover:text-red-500 transition-colors disabled:opacity-50"
-                aria-label="Clear date (remove from today)"
-                title="Clear date"
-              >
-                <CalendarX2 className="w-4 h-4" />
-              </motion.button>
-            ) : (
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={handleAddToToday}
-                disabled={updating}
-                className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-amber-400/20 hover:text-amber-500 transition-colors disabled:opacity-50"
-                aria-label="Add to today"
-                title="Add to today"
-              >
-                <Sun className="w-4 h-4" />
-              </motion.button>
-            )}
-
-            {/* Edit */}
-            {onEditTask && (
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={() => onEditTask(task)}
-                className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-blue-500/10 hover:text-blue-500 transition-colors"
-                aria-label="Edit task"
-                title="Edit task"
-              >
-                <Pencil className="w-4 h-4" />
-              </motion.button>
-            )}
-
-            {/* Add sub-task */}
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={() => setAddingSubTask(!addingSubTask)}
-              className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-neon-purple/10 hover:text-neon-purple dark:hover:text-neon-cyan transition-colors"
-              aria-label="Add sub-task"
-            >
-              <Plus className="w-4 h-4" />
-            </motion.button>
-
-            {/* Delete */}
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={() => {
-                if (window.confirm('Delete this task and all its sub-tasks?')) {
-                  onDeleteTask(task.id)
-                }
-              }}
-              className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-red-500/10 hover:text-red-500 transition-colors"
-              aria-label="Delete task"
-            >
-              <Trash2 className="w-4 h-4" />
-            </motion.button>
           </div>
         </div>
 
@@ -446,7 +449,7 @@ export default function TaskItem({
               className="overflow-hidden"
             >
               <div
-                className="mt-2 ml-8 p-3 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 text-sm text-slate-800 dark:text-slate-200 rich-text-editor"
+                className="mt-2 ml-8 p-3 rounded-xl bg-well border border-line text-sm text-slate-800 dark:text-slate-200 rich-text-editor"
                 dangerouslySetInnerHTML={{ __html: task.description }}
               />
             </motion.div>
@@ -463,25 +466,25 @@ export default function TaskItem({
               transition={{ duration: 0.2 }}
               className="overflow-hidden"
             >
-              <div className="mt-2 ml-8 p-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/20 dark:border-white/10 flex items-center gap-2">
+              <div className="mt-2 ml-8 p-3 rounded-xl bg-well border border-line flex items-center gap-2">
                 <input
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="flex-1 px-3 py-1.5 rounded-lg bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50"
+                  className="flex-1 px-3 py-1.5 rounded-lg bg-field border border-line text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50"
                 />
                 <input
                   type="time"
                   value={timeSlot}
                   onChange={(e) => setTimeSlot(e.target.value)}
-                  className="flex-1 px-3 py-1.5 rounded-lg bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50"
+                  className="flex-1 px-3 py-1.5 rounded-lg bg-field border border-line text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50"
                 />
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={handleClearDate}
                   disabled={updating}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-600 dark:text-slate-300 text-sm font-medium disabled:opacity-50"
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-field border border-line text-slate-600 dark:text-slate-300 text-sm font-medium disabled:opacity-50"
                   aria-label="Clear date"
                   title="Clear date"
                 >
@@ -493,7 +496,7 @@ export default function TaskItem({
                   whileTap={{ scale: 0.95 }}
                   onClick={handleSaveSchedule}
                   disabled={updating}
-                  className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-neon-purple to-neon-pink text-white text-sm font-medium disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium disabled:opacity-50"
                 >
                   Save
                 </motion.button>
@@ -520,14 +523,14 @@ export default function TaskItem({
                   onChange={(e) => setNewSubTaskTitle(e.target.value)}
                   placeholder="Sub-task title..."
                   autoFocus
-                  className="flex-1 px-3 py-2 rounded-lg bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50"
+                  className="flex-1 px-3 py-2 rounded-lg bg-field border border-line text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50"
                 />
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   type="submit"
                   disabled={updating || !newSubTaskTitle.trim()}
-                  className="px-3 py-2 rounded-lg bg-gradient-to-r from-neon-cyan to-neon-purple text-white text-sm font-medium disabled:opacity-50"
+                  className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium disabled:opacity-50"
                 >
                   Add
                 </motion.button>

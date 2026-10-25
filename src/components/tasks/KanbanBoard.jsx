@@ -56,7 +56,7 @@ export default function KanbanBoard({
                   {...provided.droppableProps}
                   className={cn(
                     'rounded-2xl p-3 min-h-[200px] transition-colors',
-                    'bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10',
+                    'bg-well border border-line',
                     snapshot.isDraggingOver && 'bg-blue-500/10 border-blue-500/40'
                   )}
                 >
@@ -81,7 +81,7 @@ export default function KanbanBoard({
                             {...dragProvided.draggableProps}
                             {...dragProvided.dragHandleProps}
                             className={cn(
-                              'p-3 rounded-xl bg-glass-light dark:bg-glass-dark backdrop-blur border border-white/20 dark:border-white/10 shadow-glass',
+                              'p-3 rounded-xl panel',
                               'hover:border-blue-500/40 transition-colors',
                               dragSnapshot.isDragging && 'shadow-neon rotate-2',
                               task.status && 'opacity-70'
@@ -141,7 +141,7 @@ export default function KanbanBoard({
                                   whileHover={{ scale: 1.1 }}
                                   whileTap={{ scale: 0.9 }}
                                   onClick={() => onEditTask(task)}
-                                  className="p-1.5 rounded-lg text-slate-400 hover:bg-white/20 hover:text-blue-500 transition-colors"
+                                  className="p-1.5 rounded-lg text-slate-400 hover:bg-ink/5 hover:text-blue-500 transition-colors"
                                   aria-label="Edit task"
                                   title="Edit task"
                                 >

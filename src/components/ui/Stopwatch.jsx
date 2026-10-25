@@ -1,8 +1,9 @@
 import { motion } from 'framer-motion'
-import { Play, Pause, Square, Timer, RotateCcw } from 'lucide-react'
+import { Play, Pause, Square, RotateCcw } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useStopwatch } from '../../contexts/StopwatchContext'
-import { cn } from '../../lib/utils'
+import { cn, formatDuration as formatTime } from '../../lib/utils'
+import RollingDigits from './RollingDigits'
 
 /**
  * Stopwatch - Time-tracking card for the Dashboard.
@@ -16,14 +17,6 @@ import { cn } from '../../lib/utils'
 export default function Stopwatch() {
   const { elapsed, running, saving, toggle, reset, saveCurrent } = useStopwatch()
 
-  const formatTime = (totalSeconds) => {
-    const h = Math.floor(totalSeconds / 3600)
-    const m = Math.floor((totalSeconds % 3600) / 60)
-    const s = totalSeconds % 60
-    const pad = (n) => String(n).padStart(2, '0')
-    return `${pad(h)}:${pad(m)}:${pad(s)}`
-  }
-
   const handleSave = async () => {
     const { error, seconds } = await saveCurrent()
     if (error) {
@@ -33,72 +26,73 @@ export default function Stopwatch() {
     }
   }
 
+  const [hh, mm, ss] = formatTime(elapsed).split(':')
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl p-6 flex flex-col"
+      className="panel rounded-3xl p-5 sm:p-6 flex flex-col"
     >
-      {/* Header */}
-      <div className="flex items-center gap-2 mb-4">
-        <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-blue-500/15 text-blue-500">
-          <Timer className="w-4 h-4" />
-        </div>
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Time Tracker</h2>
-        {running && (
-          <span className="ml-auto flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-500/10 text-red-500 text-xs font-semibold">
-            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-            Ticking
-          </span>
-        )}
+      <div className="flex items-center gap-2">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-white">Time tracker</h2>
+        <span
+          className={cn(
+            'ml-auto inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium',
+            running ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400' : 'bg-well text-slate-500 dark:text-slate-400'
+          )}
+        >
+          <span className={cn('w-1.5 h-1.5 rounded-full', running ? 'bg-blue-500 animate-pulse' : 'bg-slate-400')} />
+          {running ? 'Running' : elapsed > 0 ? 'Paused' : 'Idle'}
+        </span>
       </div>
 
-      {/* Time display */}
+      {/* Readout: hours, minutes, seconds with the seconds set quieter */}
       <div
         className={cn(
-          'text-center font-mono text-4xl font-bold py-6 rounded-xl mb-4',
-          'bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10',
-          running ? 'text-blue-600 dark:text-blue-400' : 'text-slate-800 dark:text-slate-100'
+          'my-6 flex items-baseline justify-center font-display font-semibold leading-none',
+          running ? 'text-blue-600 dark:text-blue-400' : 'text-slate-900 dark:text-white'
         )}
+        aria-live="off"
       >
-        {formatTime(elapsed)}
+        <RollingDigits value={`${hh}:${mm}`} className="text-5xl sm:text-6xl" />
+        <RollingDigits value={`:${ss}`} className="ml-1 text-2xl sm:text-3xl opacity-50" />
+        <span className="sr-only">{formatTime(elapsed)}</span>
       </div>
 
-      {/* Controls */}
-      <div className="flex items-center justify-center gap-3 mt-auto">
+      <div className="flex items-center gap-2 mt-auto">
         <motion.button
-          whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
           onClick={toggle}
           className={cn(
-            'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-white font-semibold transition-all',
-            running ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-blue-500 to-blue-600'
+            'flex-1 flex items-center justify-center gap-2 h-11 rounded-xl font-semibold transition-colors',
+            running
+              ? 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200'
+              : 'bg-blue-600 text-white hover:bg-blue-700 shadow-neon'
           )}
         >
           {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-          {running ? 'Pause' : 'Play'}
+          {running ? 'Pause' : elapsed > 0 ? 'Resume' : 'Start'}
         </motion.button>
 
         <motion.button
-          whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
           onClick={handleSave}
           disabled={saving || elapsed <= 0}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-          aria-label="Stop and save"
+          className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl border border-line bg-field font-semibold text-slate-700 dark:text-slate-200 hover:bg-ink/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Stop and save to your time log"
         >
-          <Square className="w-4 h-4" />
+          <Square className="w-3.5 h-3.5" />
           {saving ? 'Saving…' : 'Save'}
         </motion.button>
 
         <motion.button
-          whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
           onClick={reset}
           disabled={elapsed <= 0}
           aria-label="Reset stopwatch"
           title="Reset"
-          className="flex items-center justify-center w-12 py-2.5 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 text-slate-600 dark:text-slate-300 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex items-center justify-center w-11 h-11 rounded-xl border border-line bg-field text-slate-500 dark:text-slate-400 hover:bg-ink/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <RotateCcw className="w-4 h-4" />
         </motion.button>
@@ -106,4 +100,3 @@ export default function Stopwatch() {
     </motion.div>
   )
 }
-

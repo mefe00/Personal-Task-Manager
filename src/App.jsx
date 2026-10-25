@@ -11,13 +11,22 @@ import MediaTracker from './pages/MediaTracker'
 import Settings from './pages/Settings'
 import Notes from './pages/Notes'
 import Profile from './pages/Profile'
+import Assistant from './pages/Assistant'
+import ForgotPassword from './pages/ForgotPassword'
+import UpdatePassword from './pages/UpdatePassword'
+import MiniWidget from './pages/MiniWidget'
 
 /**
  * Main App component - Defines all application routes.
  *
  * Public routes:
- *  - /login     -> Login page
- *  - /register  -> Register page
+ *  - /login            -> Login page
+ *  - /register         -> Register page
+ *  - /forgot-password  -> Request a password-reset email
+ *  - /update-password  -> Set a new password (reset link or signed in)
+ *
+ * Protected, without the app shell:
+ *  - /mini-widget -> Pop-out Mini-Widget (stopwatch, quick note, toasts)
  *
  * Protected routes (wrapped in ProtectedRoute + MainLayout):
  *  - /                    -> Dashboard
@@ -25,6 +34,7 @@ import Profile from './pages/Profile'
  *  - /projects/:projectId -> Project Details (project-specific tasks)
  *  - /tasks               -> TaskView (infinite nested tasks)
  *  - /media               -> MediaTracker (books, movies, other)
+ *  - /assistant           -> AI assistant (bring your own key)
  *  - /settings            -> Settings
  */
 function App() {
@@ -33,6 +43,18 @@ function App() {
       {/* Public routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/update-password" element={<UpdatePassword />} />
+
+      {/* Pop-out Mini-Widget: protected, but without the app shell */}
+      <Route
+        path="/mini-widget"
+        element={
+          <ProtectedRoute>
+            <MiniWidget />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Protected routes with MainLayout */}
       <Route
@@ -49,6 +71,7 @@ function App() {
         <Route path="/media" element={<MediaTracker />} />
         <Route path="/notes" element={<Notes />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/assistant" element={<Assistant />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
 

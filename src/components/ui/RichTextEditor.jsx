@@ -60,12 +60,12 @@ export default function RichTextEditor({ value = '', onChange, className }) {
   return (
     <div
       className={cn(
-        'rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 overflow-hidden',
+        'rounded-xl bg-field border border-line overflow-hidden',
         className
       )}
     >
       {/* Toolbar */}
-      <div className="flex items-center gap-1 px-2 py-2 border-b border-white/30 dark:border-white/20">
+      <div className="flex items-center gap-1 px-2 py-2 border-b border-line">
         {tools.map((tool) => (
           <button
             key={tool.name}
@@ -77,7 +77,7 @@ export default function RichTextEditor({ value = '', onChange, className }) {
               'p-1.5 rounded-lg transition-colors',
               tool.active()
                 ? 'bg-neon-purple/20 text-neon-purple dark:text-neon-cyan'
-                : 'text-slate-500 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-white/10'
+                : 'text-slate-500 dark:text-slate-400 hover:bg-ink/5'
             )}
           >
             <tool.icon className="w-4 h-4" />

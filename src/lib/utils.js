@@ -12,6 +12,23 @@ export function cn(...inputs) {
   return twMerge(clsx(inputs))
 }
 
+/** Window event that asks every task list to reload (e.g. after a voice command). */
+export const TASKS_CHANGED = 'planning:tasks-changed'
+
+/**
+ * Format a number of seconds as HH:MM:SS (stopwatch / time-log display).
+ *
+ * @param {number} totalSeconds
+ * @returns {string}
+ */
+export function formatDuration(totalSeconds) {
+  const h = Math.floor(totalSeconds / 3600)
+  const m = Math.floor((totalSeconds % 3600) / 60)
+  const s = totalSeconds % 60
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${pad(h)}:${pad(m)}:${pad(s)}`
+}
+
 /**
  * Build a hierarchical task tree from a flat array of tasks.
  * Uses the Adjacency List pattern (parent_id references id in the same table).

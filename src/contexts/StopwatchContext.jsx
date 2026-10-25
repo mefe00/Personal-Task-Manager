@@ -87,6 +87,24 @@ export function StopwatchProvider({ children }) {
     }
   }, [running, baseSeconds, startTime])
 
+  // Follow changes made in another window (the pop-out Mini-Widget or a second
+  // tab): the storage event fires there for every write above.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== STORAGE_KEY || !e.newValue) return
+      try {
+        const next = JSON.parse(e.newValue)
+        setRunning(!!next.running)
+        setBaseSeconds(Number(next.baseSeconds) || 0)
+        setStartTime(next.running ? Number(next.startTime) || Date.now() : null)
+      } catch {
+        /* malformed value — ignore */
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
   // Live elapsed seconds. Uses the "now" state (updated by the interval) so no
   // impure call happens during render.
   const elapsed = useMemo(() => {

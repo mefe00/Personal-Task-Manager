@@ -60,8 +60,8 @@ export default function AssigneeAvatars({
         className={cnDrop(
           'flex items-center gap-1.5 px-2 py-1 rounded-lg min-h-[26px]',
           isAdmin &&
-            'border-2 border-dashed border-white/30 dark:border-white/10 hover:border-blue-400/70 transition-colors cursor-pointer',
-          'bg-white/30 dark:bg-white/5'
+            'border-2 border-dashed border-line hover:border-blue-400/70 transition-colors cursor-pointer',
+          'bg-well'
         )}
       >
                 {assignees.length === 0 ? (
@@ -77,7 +77,7 @@ export default function AssigneeAvatars({
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
                   onClick={() => onUnassign(taskId, a.id)}
-                  className="absolute -top-0.5 -right-1 w-3.5 h-3.5 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="absolute -top-0.5 -right-1 w-3.5 h-3.5 rounded-full bg-red-500/80 text-white flex items-center justify-center can-hover:opacity-0 can-hover:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                   aria-label={`Unassign ${a.fullName || 'user'}`}
                   title="Unassign"
                 >
@@ -105,7 +105,7 @@ export default function AssigneeAvatars({
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             onClick={() => setOpen((v) => !v)}
-            className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 hover:bg-white/50 dark:hover:bg-white/10 transition-colors"
+            className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 hover:bg-ink/5 transition-colors"
             aria-label="Assign users"
             title="Assign users"
           >
@@ -122,7 +122,7 @@ export default function AssigneeAvatars({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: -6 }}
             transition={{ duration: 0.15 }}
-            className="z-10 absolute top-full left-0 mt-2 w-56 max-h-64 overflow-y-auto rounded-xl p-2 bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/30 dark:border-white/10 shadow-glass space-y-1"
+            className="z-10 absolute top-full left-0 mt-2 w-56 max-h-64 overflow-y-auto rounded-xl p-2 panel space-y-1"
           >
             {unassignedMembers.length === 0 ? (
               <span className="block text-xs text-slate-400 dark:text-slate-500 px-2 py-1">
@@ -160,7 +160,7 @@ export function Avatar({ profile }) {
           className="w-6 h-6 rounded-full object-cover border-2 border-white dark:border-slate-800"
         />
       ) : (
-        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-white flex items-center justify-center text-[10px] font-bold">
+        <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold">
           {initials}
         </div>
       )}
@@ -176,7 +176,7 @@ function MemberRow({ member, draggable = false, onDragStart, onSelect }) {
       draggable={draggable}
       onDragStart={onDragStart}
       onClick={onSelect}
-      className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer transition-colors hover:bg-white/50 dark:hover:bg-white/10 text-left"
+      className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer transition-colors hover:bg-ink/5 text-left"
     >
       {member?.avatarUrl ? (
         <img
@@ -185,7 +185,7 @@ function MemberRow({ member, draggable = false, onDragStart, onSelect }) {
           className="w-6 h-6 rounded-full object-cover"
         />
       ) : (
-        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-white flex items-center justify-center text-[10px] font-bold">
+        <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold">
           {initials}
         </div>
       )}

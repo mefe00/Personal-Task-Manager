@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
+import { TASKS_CHANGED } from '../lib/utils'
 
 /**
  * useTasks - Custom hook for the infinite nested task system.
@@ -202,6 +203,12 @@ export function useTasks() {
       setTasks(data || [])
     }
   }, [user])
+
+  // Changes made elsewhere (voice commands) ask every task list to reload.
+  useEffect(() => {
+    window.addEventListener(TASKS_CHANGED, refetch)
+    return () => window.removeEventListener(TASKS_CHANGED, refetch)
+  }, [refetch])
 
   return {
     tasks,

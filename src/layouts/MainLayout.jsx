@@ -1,50 +1,47 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import TopNav from '../components/ui/TopNav'
+import AppNav from '../components/ui/AppNav'
 import QuickNotes from '../components/ui/QuickNotes'
+import VoiceCommand from '../components/ui/VoiceCommand'
+import { useEmailNotifications } from '../hooks/useEmailNotifications'
 
 /**
- * MainLayout - Application shell with the Apple-style floating TopNav.
- * Wraps page content with a top offset and Framer Motion page transitions.
- * The time-tracking stopwatch is scoped to the Dashboard page only.
- * The Quick Notes scratchpad (floating button + modal) is global.
+ * MainLayout - Application shell.
+ * Navigation is a floating island centered at the top (AppNav), so content
+ * is only offset by its height. Pages arrive with a soft blur-and-rise spring
+ * on route change. The Quick Notes scratchpad (floating button + modal) and
+ * the incoming email notifications are global.
  *
- * The page background is driven by the CSS variables published by the theme
- * system (`--app-bg`, `--app-bg-image`), which support the time-of-day presets
- * configured in Settings.
+ * The page background comes from the `.canvas` class, which layers the color
+ * wash published by the theme system (`--app-bg`, `--app-bg-image`) over the
+ * system gray canvas, so the time-of-day presets from Settings still apply.
  */
 export default function MainLayout() {
   const location = useLocation()
+  useEmailNotifications()
 
   return (
-    <div
-      className="min-h-screen flex flex-col bg-fixed transition-colors duration-500"
-      style={{
-        backgroundImage: 'var(--app-bg-image, none), var(--app-bg)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundRepeat: 'no-repeat',
-      }}
-    >
-      {/* Floating top navigation */}
-      <TopNav />
-
-      {/* Global Quick Notes scratchpad */}
+    <div className="canvas min-h-screen">
+      <AppNav />
       <QuickNotes />
+      <VoiceCommand />
 
-      {/* Page content */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.3, ease: 'easeOut' }}
-          >
-            <Outlet />
-          </motion.div>
-        </AnimatePresence>
+      <main>
+        <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 pt-[calc(6.5rem_+_env(safe-area-inset-top))] pb-28">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 18, scale: 0.985, filter: 'blur(8px)' }}
+              // transitionEnd drops the filter so fixed-position modals inside
+              // the page keep the viewport as their containing block.
+              animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
+              exit={{ opacity: 0, y: -10, filter: 'blur(6px)', transition: { duration: 0.15 } }}
+              transition={{ type: 'spring', stiffness: 260, damping: 30, mass: 0.8 }}
+            >
+              <Outlet />
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </main>
     </div>
   )

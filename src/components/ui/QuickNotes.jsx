@@ -9,66 +9,65 @@ import { cn } from '../../lib/utils'
 
 const DRAFT_KEY = 'quick_notes_draft'
 
+function readDraft() {
+  try {
+    return localStorage.getItem(DRAFT_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function writeDraft(value) {
+  try {
+    if (value) localStorage.setItem(DRAFT_KEY, value)
+    else localStorage.removeItem(DRAFT_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
 /**
- * QuickNotes - Global floating note scratchpad.
- *
- * A glassmorphic floating button (bottom-right) opens a small elegant
- * scratchpad. The draft is saved to localStorage on every keystroke so it
- * survives page reloads, and can be sent to any project via the "Send to
- * Project" dropdown (inserts into the `project_notes` table).
+ * NotePad - The scratchpad itself: textarea, project picker and actions.
+ * The draft is saved to localStorage on every keystroke so it survives page
+ * reloads, and it follows edits made in another window (the pop-out
+ * Mini-Widget) through the storage event. "Send to Project" inserts the note
+ * into the `project_notes` table and clears the pad.
  */
-export default function QuickNotes() {
+export function NotePad({ autoFocus = false, rows = 6 }) {
   const { user } = useAuth()
   const { projects, loading: projectsLoading } = useProjects()
 
-  const [open, setOpen] = useState(false)
   // Lazy-initialize the note from the saved draft (survives reloads)
-  const [note, setNote] = useState(() => {
-    try {
-      return localStorage.getItem(DRAFT_KEY) ?? ''
-    } catch {
-      return ''
-    }
-  })
+  const [note, setNote] = useState(readDraft)
+  // Empty string '' = "General Note (No Project)" (saved as null)
   const [selectedProjectId, setSelectedProjectId] = useState('')
   const [sending, setSending] = useState(false)
   const textareaRef = useRef(null)
 
-  // Selected project id; empty string '' = "General Note (No Project)" (saved as null)
-  const activeProjectId = selectedProjectId
-
-  // Close on Escape + focus the field when opening
   useEffect(() => {
-    if (!open) return
-    const onKey = (e) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
+    if (!autoFocus) return
     const t = setTimeout(() => textareaRef.current?.focus(), 120)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      clearTimeout(t)
+    return () => clearTimeout(t)
+  }, [autoFocus])
+
+  // Keep the pad in sync with the same draft edited in another window.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === DRAFT_KEY) setNote(e.newValue ?? '')
     }
-  }, [open])
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
 
   // Instant persistence: every keystroke writes through to localStorage
   const handleChange = (e) => {
-    const value = e.target.value
-    setNote(value)
-    try {
-      localStorage.setItem(DRAFT_KEY, value)
-    } catch {
-      /* ignore */
-    }
+    setNote(e.target.value)
+    writeDraft(e.target.value)
   }
 
   const clearPad = () => {
     setNote('')
-    try {
-      localStorage.removeItem(DRAFT_KEY)
-    } catch {
-      /* ignore */
-    }
+    writeDraft('')
     textareaRef.current?.focus()
   }
 
@@ -104,6 +103,96 @@ export default function QuickNotes() {
 
   return (
     <>
+      {/* Scratchpad */}
+      <textarea
+        ref={textareaRef}
+        value={note}
+        onChange={handleChange}
+        placeholder="Jot down anything… it auto-saves as you type."
+        rows={rows}
+        aria-label="Quick note"
+        className="w-full resize-none rounded-2xl p-4 text-sm text-slate-800 dark:text-slate-100 bg-well border border-line focus:outline-none focus:ring-2 focus:ring-blue-500/60 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+      />
+
+      {/* Char count */}
+      <p className="mt-1 text-right text-xs text-slate-400 dark:text-slate-500">{note.length} chars</p>
+
+      {/* Send to Project */}
+      <label className="block mt-4">
+        <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Send to project</span>
+        <div className="relative mt-1.5">
+          <FolderKanban className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <select
+            value={selectedProjectId}
+            onChange={(e) => setSelectedProjectId(e.target.value)}
+            disabled={projectsLoading}
+            className="w-full appearance-none rounded-2xl pl-9 pr-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 bg-well border border-line focus:outline-none focus:ring-2 focus:ring-blue-500/60 disabled:opacity-50"
+          >
+            <option value="">General Note (No Project)</option>
+            {projectsLoading && (
+              <option value="" disabled>
+                Loading projects…
+              </option>
+            )}
+            {!projectsLoading &&
+              projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+          </select>
+        </div>
+      </label>
+
+      {/* Actions */}
+      <div className="flex items-center gap-3 mt-5">
+        <motion.button
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.97 }}
+          onClick={sendToProject}
+          disabled={sending || !note.trim()}
+          className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-blue-600 text-white font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+          Send to Project
+        </motion.button>
+
+        <motion.button
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.97 }}
+          onClick={clearPad}
+          disabled={!note.trim()}
+          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 bg-well border border-line transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <Trash2 className="w-4 h-4" />
+          Clear
+        </motion.button>
+      </div>
+    </>
+  )
+}
+
+/**
+ * QuickNotes - Global floating note scratchpad.
+ *
+ * A glassmorphic floating button (bottom-right) opens the NotePad in a small
+ * elegant card (a bottom sheet on mobile).
+ */
+export default function QuickNotes() {
+  const [open, setOpen] = useState(false)
+
+  // Close on Escape
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
+
+  return (
+    <>
       {/* Floating action button */}
       <motion.button
         whileHover={{ scale: 1.06 }}
@@ -111,9 +200,10 @@ export default function QuickNotes() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close quick note' : 'Open quick note'}
         title="Quick Note"
+        style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
         className={cn(
-          'fixed bottom-6 right-6 z-40 flex items-center justify-center w-14 h-14 rounded-full',
-          'bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-neon'
+          'fixed right-5 sm:right-6 z-40 flex items-center justify-center w-14 h-14 rounded-full',
+          'glass text-slate-900 dark:text-white'
         )}
       >
         <AnimatePresence mode="wait" initial={false}>
@@ -149,101 +239,23 @@ export default function QuickNotes() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 40, scale: 0.96 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-                className="w-full max-w-md pointer-events-auto bg-glass-light dark:bg-glass-dark backdrop-blur-2xl border border-white/20 dark:border-white/10 shadow-glass rounded-t-3xl sm:rounded-3xl p-6"
+                className="w-full max-w-md pointer-events-auto panel rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-[calc(1.25rem_+_env(safe-area-inset-bottom))] sm:pb-6"
               >
                 {/* Header */}
                 <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-blue-500/15 text-blue-500">
-                      <StickyNote className="w-4 h-4" />
-                    </div>
-                    <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                      Quick Note
-                    </h2>
-                  </div>
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">Quick note</h2>
                   <motion.button
                     whileHover={{ scale: 1.1 }}
                     whileTap={{ scale: 0.9 }}
                     onClick={() => setOpen(false)}
-                    className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-white/10 transition-colors"
+                    className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-ink/5 transition-colors"
                     aria-label="Close"
                   >
                     <X className="w-5 h-5" />
                   </motion.button>
                 </div>
 
-                {/* Scratchpad */}
-                <textarea
-                  ref={textareaRef}
-                  value={note}
-                  onChange={handleChange}
-                  placeholder="Jot down anything… it auto-saves as you type."
-                  rows={6}
-                  className="w-full resize-none rounded-2xl p-4 text-sm text-slate-800 dark:text-slate-100 bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-blue-500/60 placeholder:text-slate-400 dark:placeholder:text-slate-500"
-                />
-
-                {/* Char count */}
-                <p className="mt-1 text-right text-xs text-slate-400 dark:text-slate-500">
-                  {note.length} chars
-                </p>
-
-                {/* Send to Project */}
-                <label className="block mt-4">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Send to Project
-                  </span>
-                  <div className="relative mt-1.5">
-                    <FolderKanban className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <select
-                      value={activeProjectId}
-                      onChange={(e) => setSelectedProjectId(e.target.value)}
-                      disabled={projectsLoading}
-                      className="w-full appearance-none rounded-2xl pl-9 pr-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-blue-500/60 disabled:opacity-50"
-                    >
-                      <option value="">General Note (No Project)</option>
-                      {projectsLoading && (
-                        <option value="" disabled>
-                          Loading projects…
-                        </option>
-                      )}
-                      {!projectsLoading &&
-                        projects.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-                </label>
-
-                {/* Actions */}
-                <div className="flex items-center gap-3 mt-5">
-                  <motion.button
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={sendToProject}
-                    disabled={sending || !note.trim()}
-                    className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    {sending ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Send className="w-4 h-4" />
-                    )}
-                    Send to Project
-                  </motion.button>
-
-                  <motion.button
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={clearPad}
-                    disabled={!note.trim()}
-                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    Clear
-                  </motion.button>
-                </div>
+                <NotePad autoFocus />
               </motion.div>
             </div>
           </>

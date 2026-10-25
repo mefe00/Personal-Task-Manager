@@ -13,6 +13,7 @@ import TaskEditorModal from '../components/tasks/TaskEditorModal'
 import KanbanBoard from '../components/tasks/KanbanBoard'
 import TeamTab from '../components/projects/TeamTab'
 import TeamPalette from '../components/projects/TeamPalette'
+import ActivePill from '../components/ui/ActivePill'
 import { buildTaskTree, collectDescendantIds, cn } from '../lib/utils'
 
 /**
@@ -85,7 +86,7 @@ export default function ProjectDetails() {
     if (notifiedProjectRef.current === projectId) return
     notifiedProjectRef.current = projectId
     toast.error(
-      `${overdueTasks.length} overdue task${overdueTasks.length > 1 ? 's' : ''} need attention`,
+      `${overdueTasks.length} overdue task${overdueTasks.length > 1 ? 's need' : ' needs'} attention`,
       { duration: 6000 }
     )
   }, [isAdmin, overdueTasks.length, projectId])
@@ -242,7 +243,7 @@ export default function ProjectDetails() {
         </p>
         <Link
           to="/projects"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-neon-purple to-neon-pink text-white font-semibold shadow-neon"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-neon"
         >
           <ArrowLeft className="w-5 h-5" />
           Back to Projects
@@ -281,7 +282,7 @@ export default function ProjectDetails() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl overflow-hidden mb-8"
+        className="panel rounded-2xl overflow-hidden mb-8"
       >
         {/* Cover image (if any) */}
         {project.cover_image_url && (
@@ -299,18 +300,18 @@ export default function ProjectDetails() {
             <div className="flex items-center gap-4">
               {/* Project icon / cover thumbnail */}
               {project.cover_image_url ? (
-                <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 border border-white/20 dark:border-white/10">
+                <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 border border-line">
                   <img src={project.cover_image_url} alt="cover" className="w-full h-full object-cover" />
                 </div>
               ) : (
-                <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-neon-purple/20 to-neon-pink/20 text-neon-purple dark:text-neon-cyan">
+                <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-500/10 text-neon-purple dark:text-neon-cyan">
                   <FolderKanban className="w-8 h-8" />
                 </div>
               )}
 
               <div>
-                <div className="flex items-center gap-3">
-                  <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <h1 className="text-2xl sm:text-3xl text-slate-900 dark:text-white">
                     {project.name}
                   </h1>
                   <span
@@ -338,7 +339,8 @@ export default function ProjectDetails() {
                     cy="60"
                     r={RING_RADIUS}
                     fill="none"
-                    stroke="rgba(148,163,184,0.2)"
+                    stroke="currentColor"
+                    className="text-ink/10"
                     strokeWidth="10"
                   />
                   {/* Animated progress arc */}
@@ -347,7 +349,7 @@ export default function ProjectDetails() {
                     cy="60"
                     r={RING_RADIUS}
                     fill="none"
-                    stroke="url(#progressGradient)"
+                    className="stroke-blue-500"
                     strokeWidth="10"
                     strokeLinecap="round"
                     strokeDasharray={RING_CIRCUMFERENCE}
@@ -355,12 +357,6 @@ export default function ProjectDetails() {
                     animate={{ strokeDashoffset: ringOffset }}
                     transition={{ duration: 0.8, ease: 'easeInOut' }}
                   />
-                  <defs>
-                    <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#3b82f6" />
-                      <stop offset="100%" stopColor="#6366f1" />
-                    </linearGradient>
-                  </defs>
                 </svg>
                 {/* Center percentage */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -380,7 +376,7 @@ export default function ProjectDetails() {
                   href={project.github_repo_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 text-sm text-neon-purple dark:text-neon-cyan hover:bg-white/60 dark:hover:bg-white/10 transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-well border border-line text-sm text-neon-purple dark:text-neon-cyan hover:bg-ink/5 transition-colors"
                 >
                   <GitBranch className="w-4 h-4" />
                   GitHub Repository
@@ -412,41 +408,44 @@ export default function ProjectDetails() {
             )}
           </h2>
 
-          <div className="flex items-center gap-2">
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-well border border-line">
               <button
                 onClick={() => setView('list')}
                 className={cn(
-                  'flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition-all',
+                  'relative isolate flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
                   view === 'list'
-                    ? 'bg-gradient-to-r from-neon-cyan to-neon-purple text-white shadow-neon'
+                    ? 'text-slate-900 dark:text-white'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 )}
               >
+                {view === 'list' && <ActivePill layoutId="project-view" />}
                 <LayoutList className="w-4 h-4" />
                 List
               </button>
               <button
                 onClick={() => setView('kanban')}
                 className={cn(
-                  'flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition-all',
+                  'relative isolate flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
                   view === 'kanban'
-                    ? 'bg-gradient-to-r from-neon-cyan to-neon-purple text-white shadow-neon'
+                    ? 'text-slate-900 dark:text-white'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 )}
               >
-                                <LayoutGrid className="w-4 h-4" />
+                {view === 'kanban' && <ActivePill layoutId="project-view" />}
+                <LayoutGrid className="w-4 h-4" />
                 Board
               </button>
               <button
                 onClick={() => setView('team')}
                 className={cn(
-                  'flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition-all',
+                  'relative isolate flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
                   view === 'team'
-                    ? 'bg-gradient-to-r from-neon-cyan to-neon-purple text-white shadow-neon'
+                    ? 'text-slate-900 dark:text-white'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 )}
               >
+                {view === 'team' && <ActivePill layoutId="project-view" />}
                 <Users className="w-4 h-4" />
                 Team
               </button>
@@ -456,7 +455,7 @@ export default function ProjectDetails() {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={openCreateModal}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-neon-cyan to-neon-purple text-white font-semibold shadow-neon transition-all"
+              className="ml-auto sm:ml-0 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold whitespace-nowrap shadow-neon transition-colors"
             >
               <Plus className="w-5 h-5" />
               New Task
@@ -514,7 +513,7 @@ export default function ProjectDetails() {
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={openCreateModal}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold shadow-neon"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold shadow-neon"
                 >
                   <Plus className="w-5 h-5" />
                   Add First Task
@@ -573,7 +572,7 @@ export default function ProjectDetails() {
             />
           </div>
         ) : projectNotes.length === 0 ? (
-          <div className="text-center py-12 bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl">
+          <div className="text-center py-12 panel rounded-2xl">
             <StickyNote className="w-10 h-10 text-slate-400 mx-auto mb-3" />
             <p className="text-slate-500 dark:text-slate-400 text-sm">
               No notes for this project yet. Use the Note button (bottom-right) and
@@ -587,7 +586,7 @@ export default function ProjectDetails() {
                 key={note.id}
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl p-4 flex flex-col justify-between gap-3"
+                className="panel rounded-2xl p-4 flex flex-col justify-between gap-3"
               >
                 <p className="text-sm text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words">
                   {note.content}

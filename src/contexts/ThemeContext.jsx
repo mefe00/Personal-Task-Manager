@@ -5,35 +5,40 @@ import { usePreferences } from './PreferencesContext'
 const ThemeContext = createContext(null)
 
 /**
- * Background presets for the dynamic theme system. Every gradient stays inside
- * the professional Blue/Slate palette established in Phase 8 (no purple,
- * magenta, or neon tones).
+ * Background presets for the dynamic theme system: soft color washes over
+ * the system gray canvas (like an Apple wallpaper glow) that shift with the
+ * time of day.
  */
 export const THEME_PRESETS = {
   classic: {
     label: 'Classic Slate',
-    light: 'linear-gradient(135deg, #f1f5f9 0%, #eff6ff 50%, #f1f5f9 100%)',
-    dark: 'linear-gradient(135deg, #0f172a 0%, #172554 50%, #0f172a 100%)',
+    light: 'radial-gradient(1100px 520px at 12% -8%, rgb(10 132 255 / 0.1), transparent 70%), radial-gradient(900px 480px at 92% -4%, rgb(191 90 242 / 0.08), transparent 70%)',
+    dark: 'radial-gradient(1100px 520px at 12% -8%, rgb(10 132 255 / 0.16), transparent 70%), radial-gradient(900px 480px at 92% -4%, rgb(191 90 242 / 0.12), transparent 70%)',
+    swatch: 'linear-gradient(135deg, rgb(10 132 255), rgb(191 90 242))',
   },
   sunrise: {
     label: 'Sunrise',
-    light: 'linear-gradient(135deg, #fdf6ec 0%, #fde8cd 45%, #dbeafe 100%)',
-    dark: 'linear-gradient(135deg, #1f2937 0%, #3f3a2f 50%, #0f172a 100%)',
+    light: 'radial-gradient(1100px 520px at 12% -8%, rgb(255 159 10 / 0.1), transparent 70%), radial-gradient(900px 480px at 92% -4%, rgb(255 55 95 / 0.08), transparent 70%)',
+    dark: 'radial-gradient(1100px 520px at 12% -8%, rgb(255 159 10 / 0.16), transparent 70%), radial-gradient(900px 480px at 92% -4%, rgb(255 55 95 / 0.12), transparent 70%)',
+    swatch: 'linear-gradient(135deg, rgb(255 159 10), rgb(255 55 95))',
   },
   daylight: {
     label: 'Clear Daylight',
-    light: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 50%, #eff6ff 100%)',
-    dark: 'linear-gradient(135deg, #0b1220 0%, #1e3a8a 55%, #0f172a 100%)',
+    light: 'radial-gradient(1100px 520px at 12% -8%, rgb(100 210 255 / 0.1), transparent 70%), radial-gradient(900px 480px at 92% -4%, rgb(10 132 255 / 0.08), transparent 70%)',
+    dark: 'radial-gradient(1100px 520px at 12% -8%, rgb(100 210 255 / 0.16), transparent 70%), radial-gradient(900px 480px at 92% -4%, rgb(10 132 255 / 0.12), transparent 70%)',
+    swatch: 'linear-gradient(135deg, rgb(100 210 255), rgb(10 132 255))',
   },
   dusk: {
     label: 'Dusk',
-    light: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 45%, #dbeafe 100%)',
-    dark: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #1e3a8a 100%)',
+    light: 'radial-gradient(1100px 520px at 12% -8%, rgb(255 55 95 / 0.1), transparent 70%), radial-gradient(900px 480px at 92% -4%, rgb(94 92 230 / 0.08), transparent 70%)',
+    dark: 'radial-gradient(1100px 520px at 12% -8%, rgb(255 55 95 / 0.16), transparent 70%), radial-gradient(900px 480px at 92% -4%, rgb(94 92 230 / 0.12), transparent 70%)',
+    swatch: 'linear-gradient(135deg, rgb(255 55 95), rgb(94 92 230))',
   },
   midnight: {
     label: 'Midnight Blue',
-    light: 'linear-gradient(135deg, #e2e8f0 0%, #dbeafe 50%, #e2e8f0 100%)',
-    dark: 'linear-gradient(135deg, #020617 0%, #172554 55%, #0f172a 100%)',
+    light: 'radial-gradient(1100px 520px at 12% -8%, rgb(94 92 230 / 0.1), transparent 70%), radial-gradient(900px 480px at 92% -4%, rgb(0 199 190 / 0.08), transparent 70%)',
+    dark: 'radial-gradient(1100px 520px at 12% -8%, rgb(94 92 230 / 0.16), transparent 70%), radial-gradient(900px 480px at 92% -4%, rgb(0 199 190 / 0.12), transparent 70%)',
+    swatch: 'linear-gradient(135deg, rgb(94 92 230), rgb(0 199 190))',
   },
 }
 
@@ -123,7 +128,8 @@ export function ThemeProvider({ children }) {
     const root = document.documentElement
     const preset = THEME_PRESETS[activePreset] || THEME_PRESETS[DEFAULT_PRESET]
     root.style.setProperty('--app-bg', preset[theme] || preset.light)
-    root.style.setProperty('--app-bg-image', safeBackgroundImage(backgroundImage))
+    const image = safeBackgroundImage(backgroundImage)
+    root.style.setProperty('--app-bg-image', image)
   }, [activePreset, theme, backgroundImage])
 
   const toggleTheme = () => {

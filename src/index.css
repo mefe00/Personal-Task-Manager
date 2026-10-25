@@ -9,24 +9,73 @@
        is in dark mode while the OS stays light. */
     color-scheme: light;
 
+    /* Theme tokens consumed by tailwind.config.js (ink/line/well/field). */
+    --ink: 29 29 31;
+    --field: #ffffff;
+    --canvas: #f5f5f7;
+    --panel: #ffffff;
+    --accent: #0071e3;
+    --lift: 0 0 0 0.5px rgb(0 0 0 / 0.04), 0 2px 6px -2px rgb(0 0 0 / 0.05),
+      0 20px 40px -24px rgb(0 0 0 / 0.16);
+
     /* Application background (dynamic themes override these at runtime). */
-    --app-bg: linear-gradient(135deg, #f1f5f9 0%, #eff6ff 50%, #f1f5f9 100%);
+    --app-bg: radial-gradient(1100px 520px at 12% -8%, rgb(10 132 255 / 0.1), transparent 70%),
+      radial-gradient(900px 480px at 92% -4%, rgb(191 90 242 / 0.08), transparent 70%);
     --app-bg-image: none;
   }
 
   .dark {
     color-scheme: dark;
-    --app-bg: linear-gradient(135deg, #0f172a 0%, #172554 50%, #0f172a 100%);
+    --ink: 245 245 247;
+    --field: rgb(118 118 128 / 0.16);
+    --canvas: #000000;
+    --panel: #1c1c1e;
+    --accent: #0a84ff;
+    --lift: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 20px 40px -24px rgb(0 0 0 / 0.8);
+    --app-bg: radial-gradient(1100px 520px at 12% -8%, rgb(10 132 255 / 0.16), transparent 70%),
+      radial-gradient(900px 480px at 92% -4%, rgb(191 90 242 / 0.12), transparent 70%);
+  }
+
+  html {
+    font-family: theme('fontFamily.sans');
+    font-variant-numeric: tabular-nums;
+    font-optical-sizing: auto;
+    letter-spacing: -0.011em;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply antialiased;
+    @apply antialiased text-slate-900 dark:text-slate-100;
     margin: 0;
     min-height: 100vh;
+    min-height: 100dvh;
+    background-color: var(--canvas);
   }
 
-    #root {
+  #root {
     min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  /* Apple display type: tight tracking, heavy large titles. */
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.021em;
+    text-wrap: balance;
+  }
+  h1 {
+    font-weight: 700;
+    letter-spacing: -0.032em;
+  }
+
+  ::selection {
+    background: rgb(0 113 227 / 0.22);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   /* Tiptap (RichTextEditor) content styling */
@@ -45,7 +94,7 @@
     margin: 0 0 0.15em;
   }
   .rich-text-editor pre {
-    background: rgba(0, 0, 0, 0.4);
+    background: rgb(var(--ink) / 0.06);
     border-radius: 0.5rem;
     padding: 0.6rem;
     overflow-x: auto;
@@ -53,29 +102,29 @@
     font-size: 0.8rem;
   }
   .rich-text-editor code {
-    background: rgba(148, 163, 184, 0.25);
+    background: rgb(var(--ink) / 0.08);
     border-radius: 0.25rem;
     padding: 0.1rem 0.3rem;
     font-size: 0.85rem;
   }
 
-  /* Minimalist custom scrollbar for the vertical news feed */
-  .news-scroll {
+  /* Thin, ink-tinted scrollbars everywhere. */
+  * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(59, 130, 246, 0.4) transparent;
+    scrollbar-color: rgb(var(--ink) / 0.2) transparent;
   }
-  .news-scroll::-webkit-scrollbar {
-    width: 6px;
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
   }
-  .news-scroll::-webkit-scrollbar-track {
+  ::-webkit-scrollbar-track {
     background: transparent;
   }
-  .news-scroll::-webkit-scrollbar-thumb {
-    background: rgba(59, 130, 246, 0.35);
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--ink) / 0.18);
     border-radius: 9999px;
-  }
-  .news-scroll::-webkit-scrollbar-thumb:hover {
-    background: rgba(59, 130, 246, 0.6);
+    border: 2px solid transparent;
+    background-clip: padding-box;
   }
 
   /* Native <select> option lists: explicit colors for the browsers that style
@@ -83,16 +132,109 @@
      select in the app (task status, project picker, roles, filters, presets). */
   select option {
     background-color: #ffffff;
-    color: #0f172a;
+    color: #1d1d1f;
   }
   .dark select option {
-    background-color: #1e293b;
-    color: #f8fafc;
+    background-color: #1c1c1e;
+    color: #f5f5f7;
   }
 
-  /* Apple-style polish: no gray tap flash on interactive elements. */
+  /* No gray tap flash on interactive elements. */
   button,
   a {
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* iOS-style press feedback. Uses the standalone `scale` property so it
+     composes with Tailwind and Framer Motion transforms. */
+  button:not(:disabled) {
+    transition-property: color, background-color, border-color, opacity, box-shadow, scale;
+    transition-duration: 0.18s;
+  }
+  button:not(:disabled):active {
+    scale: 0.97;
+  }
+}
+
+@layer components {
+  /* The one surface used by every card, modal and popover. */
+  .panel {
+    background-color: var(--panel);
+    box-shadow: var(--lift);
+  }
+
+  /* System gray canvas with the soft color wash from the theme presets. */
+  .canvas {
+    background-color: var(--canvas);
+    background-image: var(--app-bg-image, none), var(--app-bg);
+    background-size: cover, cover;
+    background-position: center, center;
+    background-attachment: fixed;
+  }
+
+  /* Liquid Glass material for the navigation island: translucent, saturated
+     blur with a specular top edge. */
+  .glass {
+    background-color: rgb(255 255 255 / 0.62);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.9), inset 0 0 0 0.5px rgb(255 255 255 / 0.6),
+      0 0 0 0.5px rgb(0 0 0 / 0.08), 0 12px 36px -12px rgb(0 0 0 / 0.25);
+  }
+  .dark .glass {
+    background-color: rgb(44 44 48 / 0.6);
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.14), inset 0 0 0 0.5px rgb(255 255 255 / 0.08),
+      0 0 0 0.5px rgb(0 0 0 / 0.6), 0 12px 36px -12px rgb(0 0 0 / 0.8);
+  }
+
+  /* DayRuler scale: 6 h (full), 1 h (half) and 15 min (short) ticks. */
+  .ruler-ticks {
+    background-image: linear-gradient(to right, rgb(var(--ink) / 0.35) 1px, transparent 1px),
+      linear-gradient(to right, rgb(var(--ink) / 0.22) 1px, transparent 1px),
+      linear-gradient(to right, rgb(var(--ink) / 0.12) 1px, transparent 1px);
+    background-size: calc(100% / 4) 100%, calc(100% / 24) 50%, calc(100% / 96) 22%;
+    background-repeat: repeat-x;
+    background-position: left bottom;
+  }
+
+  /* Large numerals and wordmarks: SF Pro Display-style tracking. */
+  .font-display {
+    letter-spacing: -0.035em;
+  }
+
+  /* Loading placeholder sweep (news feed skeletons). */
+  .shimmer {
+    background: linear-gradient(90deg, rgb(var(--ink) / 0.05) 0%, rgb(var(--ink) / 0.1) 50%, rgb(var(--ink) / 0.05) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+
+  /* Instagram story ring. */
+  .story-ring {
+    background: conic-gradient(from 200deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5, #feda75);
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

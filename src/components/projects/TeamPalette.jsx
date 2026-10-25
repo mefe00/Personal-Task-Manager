@@ -15,7 +15,7 @@ export default function TeamPalette({ members = [] }) {
   if (members.length === 0) return null
 
   return (
-    <div className="flex items-center gap-3 flex-wrap p-2.5 rounded-2xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 mb-4">
+    <div className="flex items-center gap-3 flex-wrap p-2.5 rounded-2xl bg-well border border-line mb-4">
       <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
         <GripVertical className="w-3.5 h-3.5" />
         Drag onto a task to assign

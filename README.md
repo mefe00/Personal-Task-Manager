@@ -1,6 +1,6 @@
 # Planning - Personal Task Manager
 
-A modern, professional Personal Task Manager and Project Management application. It combines an infinite nested task engine, Kanban boards, rich-text task descriptions, time tracking, a media tracker, and live dashboard feeds in a calm Blue/Slate glassmorphic interface with dark and light modes.
+A modern, professional Personal Task Manager and Project Management application. It combines an infinite nested task engine, Kanban boards, rich-text task descriptions, time tracking, a media tracker, and live dashboard feeds in an Apple-style interface (system grays, system blue, SF Pro or Inter type, Liquid Glass navigation) with dark and light modes.
 
 ## Overview
 
@@ -9,9 +9,11 @@ Planning is built for professionals who need a single, focused workspace to mana
 ## Features
 
 ### Navigation and Layout
-- Apple-style floating, glassmorphic, pill-shaped top navigation bar centered at the top of the screen.
-- Links to Dashboard, Projects, Tasks, Media, and Settings, with a theme toggle, user account menu, and sign out control.
-- Professional Blue and Slate color palette; all legacy purple and neon accents have been removed.
+- Floating navigation island centered at the top on every screen size. Collapsed, it is a Liquid Glass pill with the current section and, while the stopwatch holds time, a live timer with rolling digits. Tapping it springs open into a Control Center style panel with the sections, Mini mode, profile, theme switch and sign out; Escape, the scrim, scrolling or picking a destination closes it. While scrolling down the pill tucks its label away.
+- Apple-style design system: system gray canvas with a soft color wash, white (dark: #1c1c1e) cards, system blue accent, and SF Pro on Apple devices with Inter elsewhere. Tokens live in `tailwind.config.js` and `src/index.css`.
+- Motion throughout: pages blur-and-rise on navigation, dashboard sections arrive in sequence with counting numbers, segmented controls slide their selection, modals spring in, and buttons press down on tap.
+- Dashboard hero draws today as a 24-hour scale with the current time and every scheduled task on it.
+- Hover-revealed task actions stay visible on touch screens; reduced-motion preferences are respected.
 
 ### Task Engine
 - Infinite nested tasks using the Adjacency List pattern (`parent_id` referencing `tasks.id`) with recursive rendering.
@@ -25,10 +27,10 @@ Planning is built for professionals who need a single, focused workspace to mana
 
 ### Profile and Settings
 - Dedicated Profile page (`/profile`) for the public identity: bio, social links, and completed projects, reached from the avatar menu.
-- Settings holds private system configuration only: account details, profile photo, appearance, and the Theme Studio.
+- Settings holds private system configuration only: account details, profile photo, appearance, the Theme Studio, the AI assistant key, custom news sources and email notifications.
 
 ### Dynamic Themes
-- Theme Studio in Settings offers five Blue/Slate background presets: Classic Slate, Sunrise, Clear Daylight, Dusk, and Midnight Blue.
+- Theme Studio in Settings offers five background presets: Classic Slate, Sunrise, Clear Daylight, Dusk, and Midnight Blue.
 - Optional time-of-day matching rotates the background automatically for the current hour, re-evaluated once a minute.
 - Optional custom background image layered over the gradient; only http(s) URLs are accepted, and the value is validated before use.
 - Preferences persist per user in the `user_preferences` table; the resolved background is published as CSS variables so every surface stays consistent.
@@ -44,22 +46,40 @@ Planning is built for professionals who need a single, focused workspace to mana
 - Supports headings, bullet and ordered lists, code blocks, bold, and italic.
 
 ### Time Tracking
-- Integrated time tracker card on the Dashboard.
+- Integrated time tracker card on the Dashboard; the timer keeps running across pages, reloads and the pop-out Mini-Widget.
 - Live timer with play, pause, and stop-to-save controls; entries persist to the `time_logs` table.
 - Monthly hours-worked bar chart on the Dashboard.
 
+### AI Assistant (Bring Your Own Key)
+- Chat page (`/assistant`) that answers questions about your own data, such as "How many tasks do I have today?" or "What is overdue?".
+- Paste an Anthropic (`sk-ant-...`), OpenAI (`sk-...`) or Google AI Studio (any other format, such as `AIza...` or `AQ....`) API key in Settings; the provider is detected from the key and the model can be chosen (defaults: `claude-opus-5-5`, `gpt-5-mini`, `gemini-flash-lite-latest`). A saved model that belongs to another provider is ignored. When a Gemini model is overloaded (503/429, or no answer within 20 seconds), the next Gemini model is tried automatically.
+- Every question carries a fresh snapshot of your tasks, projects and the last 30 days of time logs in the system prompt. Requests go straight from the browser to the provider; Anthropic replies stream in through the official SDK (loaded only when the assistant is used) and Gemini replies stream over server-sent events.
+
+### Voice Commands
+- The microphone button (above Quick Notes) takes a spoken update such as "I finished the POWER layer schematic in Actuator; tomorrow I'll do the MCU layer". The open task that means the same thing is ticked off (or added as done when there is none), and the next step is created with its due date in that project.
+- Runs on the free Gemini API with the Google AI Studio key from Settings: the recording (converted to 16 kHz WAV in the browser) goes to Gemini together with your projects and open tasks, and comes back as a validated plan. Projects are matched by name only; when a named project does not exist the tasks are added without one, and the reply says so.
+- The app talks back: a quick "on it" while it works, then a sentence saying what it did, with Gemini's natural text-to-speech (falling back to the browser's voice). A result card lists every change with one-tap Undo, and every task list refreshes on its own.
+- Recording stops by itself when you go quiet, so no tap is needed to finish a sentence. Questions ("What is due tomorrow?") are answered from your open tasks.
+- Conversation mode (Settings -> Voice commands): after each answer the app listens again, so follow-up questions and commands need no tap. Earlier turns are sent along, so "that task" or "the same project" resolve correctly. Staying quiet for eight seconds, saying "that's all", or tapping End finishes the conversation; its card keeps every change with a single Undo.
+- Wake word (Settings -> Voice commands): say "Hey Planning" to start a command hands-free while the app is open. Detection runs offline in the browser (Vosk speech recognition compiled to WebAssembly, limited to a two-entry grammar), so no audio leaves the device until the phrase is heard. The small English model (about 40 MB) downloads on first use and is kept in IndexedDB; a dot on the microphone button is amber while it starts and green while it listens. Both options are stored per device.
+
+### Mini-Widget and Notifications
+- "Mini mode" in the navigation island pops out a 350 x 500 window (`/mini-widget`) with only the stopwatch, the quick-note pad and incoming notifications. Timer and note draft stay in sync with the main window.
+- Email webhooks: an automation (Zapier, Make, n8n or a mail forwarder) inserts rows into `email_notifications`, and Supabase Realtime shows each one as an iOS-style banner in the app and in the Mini-Widget. Settings shows the endpoint and your user ID and can send a test notification.
+
 ### Dashboard Feeds
-- Current weather for the user's location using the free Open-Meteo API via the browser Geolocation API.
-- A live Tech & World News vertical feed aggregated from keyless, CORS-friendly public endpoints (Hacker News via Algolia and dev.to).
-- Each news item carries a dynamically assigned category badge (Quantum, AI, Space, Turkey, Geopolitics, Science, Technology, Business, Economy, or General) derived from the headline and content.
-- The feed renders in a clean vertical scrolling container with a minimalist custom scrollbar; loading, permission-denied, and error states are handled gracefully.
+- Weather for the user's location from the free Open-Meteo API (browser Geolocation): temperature, feels-like, humidity, wind, and a 3-day forecast with iOS-style temperature range bars.
+- The news feed sits under Today's agenda as a compact card with the freshest stories; tapping it carries the card to the center of the screen, where it opens into the full, scrollable feed.
+- An Instagram-style news feed with photos, aggregated from keyless, CORS-friendly public endpoints: Hacker News (Algolia), DEV, Spaceflight News and Wikipedia's "In the news", plus any RSS or Atom feeds added in Settings (read directly when the site allows it, otherwise through the free rss2json.com API). Text-only stories render as typographic cards.
+- Story bubbles along the top filter by category (Quantum, AI, Space, Turkey, World, Science, Economy, Technology, Programming, or General), detected from each headline and summary.
+- Like (or double-tap the media), open the discussion, share, and save posts; likes and saved posts stay in the browser and saved posts get their own story. More posts load as you scroll, with skeleton placeholders and an "all caught up" end state.
 
 ### Media Tracker
 - A dedicated page to track Books to read, Movies to watch, and other media.
 - Add, filter, mark-as-completed, and remove entries persisted to the `media_tracker` table.
 
 ### Authentication and Security
-- Email/password authentication via Supabase Auth.
+- Email/password authentication via Supabase Auth, with "Forgot password" (reset email) and "Update password" flows; signed-in users can change their password from Settings.
 - Row Level Security (RLS) on all tables; users only access their own data.
 - Protected routes with loading states and automatic profile creation on signup.
 
@@ -71,6 +91,8 @@ The application uses a single Supabase project for the entire backend:
 - Projects and nested tasks with RLS-safe ownership (`user_id`).
 - Time logging (`time_logs`).
 - Media tracking (`media_tracker`).
+- Private preferences, including the AI key and news sources (`user_preferences`).
+- Email-webhook notifications delivered through Realtime (`email_notifications`).
 - Storage buckets for user avatars and project cover images.
 
 The frontend fetches data through small, focused custom hooks (`useProjects`, `useTasks`, `useTimeLogs`, `useMediaTracker`) and keeps local state synchronized with Supabase after every mutation.
@@ -80,14 +102,16 @@ The frontend fetches data through small, focused custom hooks (`useProjects`, `u
 | Layer            | Technology                                       |
 |------------------|--------------------------------------------------|
 | Frontend         | React 18, Vite                                    |
-| Styling          | Tailwind CSS 3 (glassmorphic, Blue/Slate palette) |
+| Styling          | Tailwind CSS 3 (token-based Apple-style theme)    |
 | Animations       | Framer Motion                                     |
 | Icons            | Lucide React                                      |
 | Routing          | React Router DOM v6                               |
 | Charts           | Recharts                                          |
 | Drag & Drop      | @hello-pangea/dnd                                 |
 | Rich Text        | Tiptap (@tiptap/react + StarterKit)               |
-| Backend          | Supabase (PostgreSQL, Auth, Storage, RLS)         |
+| AI               | Anthropic SDK (@anthropic-ai/sdk), OpenAI and Gemini REST |
+| Wake word        | vosk-browser (offline Kaldi speech recognition in WebAssembly) |
+| Backend          | Supabase (PostgreSQL, Auth, Storage, Realtime, RLS) |
 | Deployment       | Netlify (Frontend) and Supabase (Backend)         |
 
 ## Project Structure
@@ -96,16 +120,18 @@ The frontend fetches data through small, focused custom hooks (`useProjects`, `u
 /src
   /assets
   /components
-    /auth          # Authentication guards
-    /dashboard     # Weather and News feed cards
+    /auth          # ProtectedRoute, AuthShell (sign-in / register layout)
+    /dashboard     # DayRuler, Weather card and the Instagram-style news feed
     /projects      # TeamTab, TeamPalette (collaboration)
+    /settings      # AssistantCard, VoiceCard, NewsSourcesCard, NotificationsCard
     /tasks         # TaskItem, TaskEditorModal, KanbanBoard, AssigneeAvatars
-    /ui            # TopNav, Modal, RichTextEditor, Stopwatch
+    /ui            # AppNav (navigation island), ActivePill, BrandMark, Modal, QuickNotes, RichTextEditor, RollingDigits, Stopwatch, VoiceCommand
   /contexts        # Auth, Theme, Preferences, Stopwatch providers
-  /hooks           # Data hooks (projects, tasks, time logs, media, notes, team)
-  /layouts         # MainLayout (top navigation shell)
-  /lib             # supabase client, utilities
-  /pages           # Dashboard, Projects, ProjectDetails, TaskView, MediaTracker, Notes, Profile, Settings
+  /hooks           # Data hooks (projects, tasks, time logs, media, notes, team, email notifications)
+  /layouts         # MainLayout (navigation island shell)
+  /lib             # supabase client, utilities, AI assistant, RSS reader, voice commands, wake word
+  /pages           # Dashboard, Projects, ProjectDetails, TaskView, MediaTracker, Notes, Assistant, Profile, Settings,
+                   # MiniWidget, Login, Register, ForgotPassword, UpdatePassword
 ```
 
 ## Getting Started
@@ -127,6 +153,7 @@ The full backend schema is applied with one idempotent script. Open the Supabase
 5. `task2_sql_updates.sql` - the `project_notes` table used by the Quick Notes scratchpad.
 6. `phase9_sql_updates.sql` - collaboration tables (`project_members`, `task_assignments`, `task_dependencies`) and `user_preferences`.
 7. `phase9_task4_invite_support.sql` - `profiles.email`, the authenticated profile directory policy, and the secure `search_users` RPC used by the Team tab search bar.
+8. `phase9_task6_8_sql_updates.sql` - `user_preferences.ai_model` for the assistant, and the `email_notifications` table (RLS + Realtime publication) for the email-webhook banners.
 
 All of these scripts are idempotent: every policy, trigger, table, column, index, and function is created with a guard (`IF NOT EXISTS`, `DROP ... IF EXISTS`, or `CREATE OR REPLACE`), so they can be re-run at any time and will repair a partially applied database without raising `already exists` errors.
 
@@ -175,6 +202,8 @@ Find these values in the Supabase Dashboard under Settings, then API.
 
 ### Enable Email Authentication
 In the Supabase Dashboard, go to Authentication and Providers, ensure the Email provider is enabled, and optionally disable email confirmation for local testing.
+
+For the password-reset email, add your app's `/update-password` URL (for example `http://localhost:5173/update-password` and your Netlify URL) under Authentication -> URL Configuration -> Redirect URLs.
 
 ### Run the Application
 

@@ -4,6 +4,7 @@ import { Plus, Loader2, Trash2, Film, BookOpen, Check } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useMediaTracker } from '../hooks/useMediaTracker'
 import { cn } from '../lib/utils'
+import ActivePill from '../components/ui/ActivePill'
 
 const CATEGORIES = [
   { value: 'book', label: 'Book', icon: BookOpen },
@@ -76,7 +77,7 @@ export default function MediaTracker() {
     <div>
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-1">Media</h1>
+        <h1 className="text-3xl sm:text-[2.5rem] leading-tight text-slate-900 dark:text-white mb-2">Media</h1>
         <p className="text-slate-600 dark:text-slate-400">
           Books to read, movies to watch, and more
         </p>
@@ -99,7 +100,7 @@ export default function MediaTracker() {
           {/* Add form */}
           <form
             onSubmit={handleAdd}
-            className="bg-glass-light dark:bg-glass-dark backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-glass rounded-2xl p-6 mb-8"
+            className="panel rounded-2xl p-6 mb-8"
           >
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
               Add a Book, Movie, or Other item
@@ -110,13 +111,13 @@ export default function MediaTracker() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Title (e.g., Thinking, Fast and Slow)"
-                className="flex-1 px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
+                className="flex-1 px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
               />
               <div className="flex gap-2">
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="px-4 py-3 rounded-xl bg-white/50 dark:bg-white/10 border border-white/30 dark:border-white/20 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
+                  className="px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-neon-purple/50 transition-all"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c.value} value={c.value}>
@@ -129,7 +130,7 @@ export default function MediaTracker() {
                   whileTap={{ scale: 0.98 }}
                   type="submit"
                   disabled={submitting}
-                  className="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-neon-purple to-neon-pink text-white font-semibold shadow-neon transition-all disabled:opacity-50"
+                  className="flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-neon transition-all disabled:opacity-50"
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                   Add
@@ -139,18 +140,19 @@ export default function MediaTracker() {
           </form>
 
           {/* Filter tabs */}
-          <div className="inline-flex items-center gap-1 p-1 mb-6 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10">
+          <div className="inline-flex flex-wrap items-center gap-1 p-1 mb-6 rounded-xl bg-well border border-line">
             {FILTERS.map((f) => (
               <button
                 key={f.value}
                 onClick={() => setFilter(f.value)}
                 className={cn(
-                  'px-4 py-1.5 rounded-lg text-sm font-medium transition-all',
+                  'relative isolate px-4 py-1.5 rounded-lg text-sm font-medium transition-colors',
                   filter === f.value
-                    ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-neon'
+                    ? 'text-slate-900 dark:text-white'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 )}
               >
+                {filter === f.value && <ActivePill layoutId="media-filter" />}
                 {f.label}
               </button>
             ))}
@@ -176,7 +178,7 @@ export default function MediaTracker() {
                       exit={{ opacity: 0, height: 0, marginBottom: 0 }}
                       className={cn(
                         'flex items-center gap-3 px-4 py-3 rounded-xl',
-                        'bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10',
+                        'bg-well border border-line',
                         item.status && 'opacity-70'
                       )}
                     >
@@ -185,7 +187,7 @@ export default function MediaTracker() {
                         className={cn(
                           'flex items-center justify-center w-6 h-6 rounded-md border-2 transition-all shrink-0',
                           item.status
-                            ? 'bg-gradient-to-br from-neon-green to-neon-cyan border-transparent text-white'
+                            ? 'bg-neon-green border-transparent text-white'
                             : 'border-slate-400 dark:border-slate-500 hover:border-neon-purple dark:hover:border-neon-cyan'
                         )}
                         aria-label={item.status ? 'Mark as pending' : 'Mark as completed'}
