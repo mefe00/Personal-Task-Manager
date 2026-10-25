@@ -15,6 +15,7 @@ import {
   ChevronDown,
   Sparkles,
   PictureInPicture2,
+  Wrench,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../../contexts/AuthContext'
@@ -31,6 +32,7 @@ const NAV_ITEMS = [
   { to: '/notes', label: 'Notes', icon: StickyNote, end: false },
   { to: '/media', label: 'Media', icon: Film, end: false },
   { to: '/assistant', label: 'Assistant', icon: Sparkles, end: false },
+  { to: '/tools', label: 'Tools', icon: Wrench, end: false },
   { to: '/settings', label: 'Settings', icon: Settings, end: false },
 ]
 const PROFILE_ITEM = { to: '/profile', label: 'Profile', icon: UserRound, end: false }
@@ -237,7 +239,7 @@ export default function AppNav() {
                 exit="exit"
                 className="px-3 pb-3"
               >
-                <ul className="grid grid-cols-4 gap-2">
+                <ul className="grid grid-cols-3 gap-2">
                   {NAV_ITEMS.map((item) => (
                     <motion.li key={item.to} variants={tileVariants}>
                       <NavLink

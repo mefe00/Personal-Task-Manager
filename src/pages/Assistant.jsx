@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Sparkles, ArrowUp, Square, KeyRound, SquarePen } from 'lucide-react'
+import { Sparkles, ArrowUp, Square, KeyRound, SquarePen, Paperclip, Loader2, X, FileText, BookmarkPlus, Copy } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { useTasks } from '../hooks/useTasks'
 import { useProjects } from '../hooks/useProjects'
 import { useTimeLogs } from '../hooks/useTimeLogs'
+import { useNotes } from '../hooks/useNotes'
 import { usePreferences } from '../contexts/PreferencesContext'
 import { PROVIDERS, providerFor, modelFor, buildSystemPrompt, sendChat, describeError } from '../lib/assistant'
+import { pdfToMarkdown } from '../lib/convert'
 import { cn } from '../lib/utils'
+import NoteEditor from '../components/notes/NoteEditor'
 
 const CHAT_KEY = 'planning.assistant.chat'
 // crypto.randomUUID needs a secure context; plain-http LAN testing has none.
@@ -15,9 +19,19 @@ const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).sli
 const SUGGESTIONS = [
   'How many tasks do I have today?',
   'What is overdue?',
-  'How many hours did I track this week?',
+  'Summarize my latest research notes',
   'What should I focus on next?',
 ]
+
+// Attachments: PDFs go through the same converter as Tools; text and code files are read as they are.
+const TEXT_FILE = /\.(txt|md|markdown|csv|tsv|json|xml|ya?ml|toml|ini|log|html?|css|jsx?|tsx?|py|c|h|cpp|hpp|cs|java|kt|go|rs|rb|php|sh|sql|ino)$/i
+const MAX_ATTACHMENT = 80000
+
+async function readAttachment(file) {
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return (await pdfToMarkdown(file)).markdown
+  if (file.type.startsWith('text/') || TEXT_FILE.test(file.name)) return file.text()
+  throw new Error('Attach PDFs or text and code files')
+}
 
 const bubble = {
   initial: { opacity: 0, y: 14, scale: 0.97 },
@@ -55,29 +69,65 @@ function AssistantAvatar() {
   )
 }
 
-function Message({ message }) {
+function Message({ message, onSave }) {
   if (message.role === 'user') {
     return (
-      <motion.li {...bubble} className="flex justify-end">
+      <motion.li {...bubble} className="flex flex-col items-end gap-1.5">
         <p className="max-w-[85%] px-4 py-2.5 rounded-[1.25rem] rounded-br-md bg-blue-600 text-white text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-          {message.text}
+          {message.display ?? message.text}
         </p>
+        {message.files?.map((name) => (
+          <span key={name} className="flex items-center gap-1.5 max-w-[85%] px-3 py-1 rounded-full bg-ink/[0.06] text-xs text-slate-600 dark:text-slate-300">
+            <FileText className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{name}</span>
+          </span>
+        ))}
       </motion.li>
     )
   }
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.text)
+      toast.success('Copied')
+    } catch {
+      toast.error('Could not copy')
+    }
+  }
+
   return (
     <motion.li {...bubble} className="flex items-end gap-2.5">
       <AssistantAvatar />
-      <p
-        className={cn(
-          'max-w-[85%] px-4 py-3 rounded-[1.25rem] rounded-bl-md text-[15px] leading-relaxed whitespace-pre-wrap break-words',
-          message.error
-            ? 'bg-red-500/10 text-red-700 dark:text-red-300'
-            : 'panel text-slate-800 dark:text-slate-100'
+      <div className="max-w-[85%] min-w-0">
+        <p
+          className={cn(
+            'px-4 py-3 rounded-[1.25rem] rounded-bl-md text-[15px] leading-relaxed whitespace-pre-wrap break-words',
+            message.error
+              ? 'bg-red-500/10 text-red-700 dark:text-red-300'
+              : 'panel text-slate-800 dark:text-slate-100'
+          )}
+        >
+          {message.text}
+        </p>
+        {!message.error && (
+          <div className="mt-1 ml-2 flex gap-1">
+            <button
+              onClick={() => onSave(message.text)}
+              className="flex items-center gap-1 h-7 px-2.5 rounded-full text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-ink/5 hover:text-blue-600"
+            >
+              <BookmarkPlus className="w-3.5 h-3.5" />
+              Save to Notes
+            </button>
+            <button
+              onClick={copy}
+              className="flex items-center gap-1 h-7 px-2.5 rounded-full text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-ink/5 hover:text-blue-600"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              Copy
+            </button>
+          </div>
         )}
-      >
-        {message.text}
-      </p>
+      </div>
     </motion.li>
   )
 }
@@ -94,19 +144,38 @@ export default function Assistant() {
   const { tasks, loading: tasksLoading } = useTasks()
   const { projects, loading: projectsLoading } = useProjects()
   const { logs, loading: logsLoading } = useTimeLogs()
+  const { notes, loading: notesLoading } = useNotes()
 
   const [messages, setMessages] = useState(readChat)
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(null) // reply in progress: '' until the first words arrive
+  const [attachments, setAttachments] = useState([]) // { id, name, text, cut }
+  const [reading, setReading] = useState(false)
+  const [saving, setSaving] = useState(null) // reply being saved to Notes
   const controller = useRef(null)
   const partial = useRef('')
   const endRef = useRef(null)
+  const fileInput = useRef(null)
 
   const apiKey = preferences?.ai_api_key
   const provider = PROVIDERS[providerFor(apiKey)]
   const model = modelFor(preferences)
-  const dataLoading = tasksLoading || projectsLoading || logsLoading
+  const dataLoading = tasksLoading || projectsLoading || logsLoading || notesLoading
   const busy = pending !== null
+
+  const attach = async (files) => {
+    setReading(true)
+    for (const file of files) {
+      try {
+        const text = await readAttachment(file)
+        if (!text.trim()) throw new Error('No readable text (a scanned PDF? Tools -> PDF to Markdown has an AI mode)')
+        setAttachments((list) => [...list, { id: newId(), name: file.name, text: text.slice(0, MAX_ATTACHMENT), cut: text.length > MAX_ATTACHMENT }])
+      } catch (err) {
+        toast.error(`${file.name}: ${err.message || 'could not be read'}`)
+      }
+    }
+    setReading(false)
+  }
 
   useEffect(() => {
     try {
@@ -124,12 +193,18 @@ export default function Assistant() {
   useEffect(() => () => controller.current?.abort(), [])
 
   const send = async (text) => {
-    const question = text.trim()
-    if (!question || busy || !apiKey || dataLoading) return
+    const question = text.trim() || (attachments.length ? 'Summarize the attached files.' : '')
+    if (!question || busy || !apiKey || dataLoading || reading) return
 
-    const history = [...messages, { id: newId(), role: 'user', text: question }]
+    // The model gets the files' text; the bubble shows the question and file names.
+    const files = attachments
+    const full = files.length
+      ? `${question}\n\n${files.map((f) => `--- Attached file: ${f.name}${f.cut ? ' (shortened)' : ''} ---\n${f.text}`).join('\n\n')}`
+      : question
+    const history = [...messages, { id: newId(), role: 'user', text: full, display: question, files: files.map((f) => f.name) }]
     setMessages(history)
     setDraft('')
+    setAttachments([])
     setPending('')
     partial.current = ''
     const request = new AbortController()
@@ -140,7 +215,7 @@ export default function Assistant() {
       reply = await sendChat({
         apiKey,
         model,
-        system: buildSystemPrompt({ tasks, projects, logs }),
+        system: buildSystemPrompt({ tasks, projects, logs, notes }),
         // Skip error bubbles, and start at a user turn even when the saved
         // window was trimmed mid-exchange (the API requires that).
         messages: history
@@ -183,7 +258,7 @@ export default function Assistant() {
       <header className="flex items-end justify-between gap-4 mb-6">
         <div className="min-w-0">
           <h1 className="text-3xl sm:text-[2.5rem] leading-tight text-slate-900 dark:text-white">Assistant</h1>
-          <p className="text-slate-600 dark:text-slate-400">Ask about your tasks, projects and tracked time.</p>
+          <p className="text-slate-600 dark:text-slate-400">Ask about your tasks, projects, time, notes and attached files.</p>
         </div>
         {messages.length > 0 && (
           <button
@@ -237,7 +312,7 @@ export default function Assistant() {
                 <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                   {dataLoading
                     ? 'Reading your planner…'
-                    : `Reads ${tasks.length} tasks, ${projects.length} projects and ${logs.length} time logs. ${provider.label} · ${model}`}
+                    : `Reads ${tasks.length} tasks, ${projects.length} projects, ${notes.length} notes and ${logs.length} time logs. ${provider.label} · ${model}`}
                 </p>
                 <div className="mt-8 w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {SUGGESTIONS.map((s, i) => (
@@ -257,7 +332,11 @@ export default function Assistant() {
             ) : (
               <ul className="space-y-4" aria-live="polite">
                 {messages.map((m) => (
-                  <Message key={m.id} message={m} />
+                  <Message
+                    key={m.id}
+                    message={m}
+                    onSave={(content) => setSaving({ kind: 'note', title: content.match(/^#+\s+(.+)$/m)?.[1] || '', content })}
+                  />
                 ))}
                 <AnimatePresence>
                   {busy && (
@@ -283,6 +362,25 @@ export default function Assistant() {
 
           {/* Composer; leaves room for the Quick Notes button on small screens */}
           <div className="sticky bottom-[calc(1.25rem+env(safe-area-inset-bottom))] mt-6 mr-[4.5rem] lg:mr-0">
+            {attachments.length > 0 && (
+              <ul className="mb-2 flex flex-wrap gap-1.5 px-2">
+                {attachments.map((f) => (
+                  <li key={f.id} className="flex items-center gap-1.5 pl-3 pr-1 py-1 rounded-full glass text-xs text-slate-700 dark:text-slate-200">
+                    <FileText className="w-3.5 h-3.5 shrink-0" />
+                    <span className="max-w-[14rem] truncate">{f.name}</span>
+                    {f.cut && <span className="text-amber-600 dark:text-amber-400">shortened</span>}
+                    <button
+                      type="button"
+                      onClick={() => setAttachments((list) => list.filter((x) => x.id !== f.id))}
+                      aria-label={`Remove ${f.name}`}
+                      className="p-0.5 rounded-full hover:bg-ink/10"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault()
@@ -290,6 +388,27 @@ export default function Assistant() {
               }}
               className="glass flex items-end gap-2 p-2 pl-4 rounded-[1.75rem]"
             >
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                disabled={reading}
+                aria-label="Attach PDFs or text files"
+                title="Attach PDFs or text and code files"
+                className="grid place-items-center w-10 h-10 shrink-0 -ml-2 rounded-full text-slate-500 dark:text-slate-400 hover:bg-ink/5 hover:text-blue-600"
+              >
+                {reading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Paperclip className="w-5 h-5" />}
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                multiple
+                hidden
+                accept=".pdf,application/pdf,text/*,.md,.csv,.json,.xml,.yaml,.yml,.toml,.ini,.log,.js,.jsx,.ts,.tsx,.py,.c,.h,.cpp,.hpp,.cs,.java,.kt,.go,.rs,.rb,.php,.sh,.sql,.ino"
+                onChange={(e) => {
+                  attach([...e.target.files])
+                  e.target.value = ''
+                }}
+              />
               <label htmlFor="assistant-input" className="sr-only">
                 Message
               </label>
@@ -314,7 +433,7 @@ export default function Assistant() {
               ) : (
                 <button
                   type="submit"
-                  disabled={!draft.trim() || dataLoading}
+                  disabled={(!draft.trim() && !attachments.length) || dataLoading || reading}
                   aria-label="Send"
                   className="grid place-items-center w-10 h-10 shrink-0 rounded-full bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40"
                 >
@@ -323,11 +442,13 @@ export default function Assistant() {
               )}
             </form>
             <p className="mt-2 px-4 text-xs text-slate-500 dark:text-slate-400">
-              Uses your {provider.label} key. Your planner data is sent with each question.
+              Uses your {provider.label} key. Your planner data, latest notes and attached files are sent with each question.
             </p>
           </div>
         </>
       )}
+
+      <NoteEditor note={saving} onClose={() => setSaving(null)} />
     </div>
   )
 }

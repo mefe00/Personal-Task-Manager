@@ -15,6 +15,8 @@ import Assistant from './pages/Assistant'
 import ForgotPassword from './pages/ForgotPassword'
 import UpdatePassword from './pages/UpdatePassword'
 import MiniWidget from './pages/MiniWidget'
+import Clip from './pages/Clip'
+import Tools from './pages/Tools'
 
 /**
  * Main App component - Defines all application routes.
@@ -27,6 +29,7 @@ import MiniWidget from './pages/MiniWidget'
  *
  * Protected, without the app shell:
  *  - /mini-widget -> Pop-out Mini-Widget (stopwatch, quick note, toasts)
+ *  - /clip        -> Web clipper window (extension and bookmarklet)
  *
  * Protected routes (wrapped in ProtectedRoute + MainLayout):
  *  - /                    -> Dashboard
@@ -34,7 +37,9 @@ import MiniWidget from './pages/MiniWidget'
  *  - /projects/:projectId -> Project Details (project-specific tasks)
  *  - /tasks               -> TaskView (infinite nested tasks)
  *  - /media               -> MediaTracker (books, movies, other)
+ *  - /notes               -> Research notebook
  *  - /assistant           -> AI assistant (bring your own key)
+ *  - /tools               -> Converters (images, PDF to Markdown, CSV/JSON)
  *  - /settings            -> Settings
  */
 function App() {
@@ -56,6 +61,16 @@ function App() {
         }
       />
 
+      {/* Web clipper window: protected, but without the app shell */}
+      <Route
+        path="/clip"
+        element={
+          <ProtectedRoute>
+            <Clip />
+          </ProtectedRoute>
+        }
+      />
+
       {/* Protected routes with MainLayout */}
       <Route
         element={
@@ -72,6 +87,7 @@ function App() {
         <Route path="/notes" element={<Notes />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/assistant" element={<Assistant />} />
+        <Route path="/tools" element={<Tools />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
 

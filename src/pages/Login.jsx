@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import AuthShell, { AuthField, AuthSubmit } from '../components/auth/AuthShell'
 
@@ -14,6 +14,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const { signIn } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -28,7 +29,8 @@ export default function Login() {
       return
     }
 
-    navigate('/')
+    // Back to the page that asked for sign-in (for example a web clip).
+    navigate(location.state?.from || '/', { replace: true })
   }
 
   return (

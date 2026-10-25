@@ -54,8 +54,13 @@ const MAX_TASKS = 400
 export const localDate = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
+// ponytail: the newest notes, shortened, ride along; search the notebook on
+// demand (a tool call) if answers start to need older or longer ones.
+const MAX_NOTES = 40
+const NOTE_PREVIEW = 600
+
 /** System prompt with the user's live data, so the model can answer from it. */
-export function buildSystemPrompt({ tasks, projects, logs, now = new Date() }) {
+export function buildSystemPrompt({ tasks, projects, logs, notes = [], now = new Date() }) {
   const today = localDate(now)
   const projectName = new Map(projects.map((p) => [p.id, p.name]))
   const titleOf = new Map(tasks.map((t) => [t.id, t.title]))
@@ -86,10 +91,18 @@ export function buildSystemPrompt({ tasks, projects, logs, now = new Date() }) {
   const total = days.reduce((sum, d) => sum + perDay[d], 0)
   const openCount = tasks.filter((t) => !t.status).length
 
+  const noteLines = notes.slice(0, MAX_NOTES).map((n) => {
+    const head = [n.kind, n.title && `"${n.title}"`, n.projects?.name && `project ${n.projects.name}`, n.tags?.map((t) => `#${t}`).join(' '), n.source_url]
+      .filter(Boolean)
+      .join(' | ')
+    const body = n.content.length > NOTE_PREVIEW ? `${n.content.slice(0, NOTE_PREVIEW)}…` : n.content
+    return `- ${head}\n  ${body.replace(/\s+/g, ' ')}`
+  })
+
   return [
-    "You are the assistant inside Planning, the user's personal planner for hardware, firmware and web projects.",
-    'Answer questions about their tasks, projects and tracked time using only the data below. If the data does not answer the question, say so plainly.',
-    'Be brief. Write plain text and use short "- " lists for several items. No headings, tables or emoji.',
+    "You are the assistant inside Planning, the user's personal planner and research workspace for hardware, firmware and web projects.",
+    'Answer questions about their tasks, projects, tracked time and research notes using only the data below and any files attached to the message. If they do not answer the question, say so plainly.',
+    'For questions, be brief: plain text and short "- " lists, no emoji. When asked to write, organize, summarize or convert something, use Markdown (headings, lists, tables, code blocks) as the content needs.',
     '',
     `Now: ${now.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${Intl.DateTimeFormat().resolvedOptions().timeZone}). Today's date is ${today}.`,
     '',
@@ -101,6 +114,9 @@ export function buildSystemPrompt({ tasks, projects, logs, now = new Date() }) {
     '',
     `Tracked time, last 30 days (total ${formatDuration(total)}, hh:mm:ss):`,
     ...days.map((d) => `- ${d}: ${formatDuration(perDay[d])}`),
+    '',
+    `Research notes (${notes.length}, newest first${notes.length > MAX_NOTES ? `, latest ${MAX_NOTES} shown` : ''}, long ones shortened):`,
+    ...(noteLines.length ? noteLines : ['- none']),
   ].join('\n')
 }
 

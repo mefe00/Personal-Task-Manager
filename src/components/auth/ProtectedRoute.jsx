@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { motion } from 'framer-motion'
 
@@ -9,6 +9,7 @@ import { motion } from 'framer-motion'
  */
 export default function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
+  const location = useLocation()
 
   // Show loading state while checking auth
   if (loading) {
@@ -23,9 +24,11 @@ export default function ProtectedRoute({ children }) {
     )
   }
 
-  // Redirect to login if not authenticated
+  // Redirect to login if not authenticated; sign-in returns here (a web clip
+  // keeps its content in the hash).
   if (!user) {
-    return <Navigate to="/login" replace />
+    const { pathname, search, hash } = location
+    return <Navigate to="/login" replace state={{ from: { pathname, search, hash } }} />
   }
 
   return children

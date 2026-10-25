@@ -1,6 +1,6 @@
 # Planning - Personal Task Manager
 
-A modern, professional Personal Task Manager and Project Management application. It combines an infinite nested task engine, Kanban boards, rich-text task descriptions, time tracking, a media tracker, and live dashboard feeds in an Apple-style interface (system grays, system blue, SF Pro or Inter type, Liquid Glass navigation) with dark and light modes.
+A modern, professional Personal Task Manager, Project Management application and research workspace. It combines an infinite nested task engine, Kanban boards, rich-text task descriptions, time tracking, a tagged research notebook with a web clipper, in-browser converter tools, a media tracker, and live dashboard feeds in an Apple-style interface (system grays, system blue, SF Pro or Inter type, Liquid Glass navigation) with dark and light modes.
 
 ## Overview
 
@@ -63,6 +63,23 @@ Planning is built for professionals who need a single, focused workspace to mana
 - Conversation mode (Settings -> Voice commands): after each answer the app listens again, so follow-up questions and commands need no tap. Earlier turns are sent along, so "that task" or "the same project" resolve correctly. Staying quiet for eight seconds, saying "that's all", or tapping End finishes the conversation; its card keeps every change with a single Undo.
 - Wake word (Settings -> Voice commands): say "Hey Planning" to start a command hands-free while the app is open. Detection runs offline in the browser (Vosk speech recognition compiled to WebAssembly, limited to a two-entry grammar), so no audio leaves the device until the phrase is heard. The small English model (about 40 MB) downloads on first use and is kept in IndexedDB; a dot on the microphone button is amber while it starts and green while it listens. Both options are stored per device.
 
+### Research Notebook
+- Notes is a tagged research notebook (`project_notes`): quick notes, web clips (selected text, code with its line breaks, links, images, whole pages) and AI-written notes and reports, each optionally attached to a project.
+- Search across titles, text, links and tags; filter by project, type and any combination of tags (with counts); edit, copy and delete in place. Code clips render as code blocks, images as previews, links with their site.
+- "Organize with AI" merges the notes currently in view into one structured note; "Write report" turns them into a Markdown research report (summary, sections, comparison tables, open questions, sources). Results stream in and can be copied, downloaded as `.md`, or saved back with the same project and tags. Both run on the assistant key from Settings.
+- A quick launch strip opens ChatGPT, Gemini, Claude, DeepSeek and Perplexity in new tabs. These sites refuse to be embedded in other pages, so research happens there and the web clipper brings the results back.
+
+### Web Clipper
+- Browser extension (`extension/`, Manifest V3 for Chrome, Edge, Brave and Firefox): "Send to Planning" in the right-click menu for selections, links, images and pages, a toolbar button and Alt+Shift+S. A small Planning window opens with the clip ready; pick the project and tags (the last choice is remembered) and it lands in Notes, which refreshes on its own.
+- Bookmarklet (Settings -> Web clipper) for any browser without installing anything.
+- The clip travels in the URL hash to `/clip`, so the extension holds no credentials; the window uses the Planning session of that browser, and signing in from it returns to the clip.
+
+### Tools
+- Image converter: any mix of PNG, JPEG and WebP (also GIF and BMP input) to one format in bulk, with quality and maximum size; download each file or everything as one ZIP.
+- PDF to Markdown: local conversion with pdf.js (headings from font sizes, lists, paragraphs, joined hyphenation) or AI conversion with Gemini for tables, multi-column layouts and scanned pages.
+- CSV and JSON in both directions (comma, semicolon or tab separators, quoted fields).
+- Everything runs in the browser, so files are not uploaded to conversion websites; text results can be saved to Notes. The Assistant uses the same converter for PDF attachments, reads the latest notes, and saves any reply to Notes.
+
 ### Mini-Widget and Notifications
 - "Mini mode" in the navigation island pops out a 350 x 500 window (`/mini-widget`) with only the stopwatch, the quick-note pad and incoming notifications. Timer and note draft stay in sync with the main window.
 - Email webhooks: an automation (Zapier, Make, n8n or a mail forwarder) inserts rows into `email_notifications`, and Supabase Realtime shows each one as an iOS-style banner in the app and in the Mini-Widget. Settings shows the endpoint and your user ID and can send a test notification.
@@ -111,27 +128,32 @@ The frontend fetches data through small, focused custom hooks (`useProjects`, `u
 | Rich Text        | Tiptap (@tiptap/react + StarterKit)               |
 | AI               | Anthropic SDK (@anthropic-ai/sdk), OpenAI and Gemini REST |
 | Wake word        | vosk-browser (offline Kaldi speech recognition in WebAssembly) |
+| Documents        | pdf.js (pdfjs-dist) for PDF text extraction       |
 | Backend          | Supabase (PostgreSQL, Auth, Storage, Realtime, RLS) |
 | Deployment       | Netlify (Frontend) and Supabase (Backend)         |
 
 ## Project Structure
 
 ```
+/extension        # Send to Planning browser extension (Manifest V3)
+/scripts          # check-converters.mjs: self-check for the converters
 /src
   /assets
   /components
     /auth          # ProtectedRoute, AuthShell (sign-in / register layout)
     /dashboard     # DayRuler, Weather card and the Instagram-style news feed
+    /notes         # NoteCard, NoteForm, NoteEditor, TagInput, AiDigest (research notebook)
     /projects      # TeamTab, TeamPalette (collaboration)
-    /settings      # AssistantCard, VoiceCard, NewsSourcesCard, NotificationsCard
+    /settings      # AssistantCard, VoiceCard, ClipperCard, NewsSourcesCard, NotificationsCard
     /tasks         # TaskItem, TaskEditorModal, KanbanBoard, AssigneeAvatars
+    /tools         # ImageConverter, PdfToMarkdown, CsvJson
     /ui            # AppNav (navigation island), ActivePill, BrandMark, Modal, QuickNotes, RichTextEditor, RollingDigits, Stopwatch, VoiceCommand
   /contexts        # Auth, Theme, Preferences, Stopwatch providers
   /hooks           # Data hooks (projects, tasks, time logs, media, notes, team, email notifications)
   /layouts         # MainLayout (navigation island shell)
-  /lib             # supabase client, utilities, AI assistant, RSS reader, voice commands, wake word
-  /pages           # Dashboard, Projects, ProjectDetails, TaskView, MediaTracker, Notes, Assistant, Profile, Settings,
-                   # MiniWidget, Login, Register, ForgotPassword, UpdatePassword
+  /lib             # supabase client, utilities, AI assistant, RSS reader, voice commands, wake word, notes, converters
+  /pages           # Dashboard, Projects, ProjectDetails, TaskView, MediaTracker, Notes, Assistant, Tools, Profile,
+                   # Settings, MiniWidget, Clip, Login, Register, ForgotPassword, UpdatePassword
 ```
 
 ## Getting Started
@@ -154,6 +176,7 @@ The full backend schema is applied with one idempotent script. Open the Supabase
 6. `phase9_sql_updates.sql` - collaboration tables (`project_members`, `task_assignments`, `task_dependencies`) and `user_preferences`.
 7. `phase9_task4_invite_support.sql` - `profiles.email`, the authenticated profile directory policy, and the secure `search_users` RPC used by the Team tab search bar.
 8. `phase9_task6_8_sql_updates.sql` - `user_preferences.ai_model` for the assistant, and the `email_notifications` table (RLS + Realtime publication) for the email-webhook banners.
+9. `phase10_sql_updates.sql` - research notebook columns on `project_notes` (`kind`, `title`, `source_url`, `tags`), a tags index and size limits.
 
 All of these scripts are idempotent: every policy, trigger, table, column, index, and function is created with a guard (`IF NOT EXISTS`, `DROP ... IF EXISTS`, or `CREATE OR REPLACE`), so they can be re-run at any time and will repair a partially applied database without raising `already exists` errors.
 

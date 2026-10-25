@@ -20,6 +20,7 @@ import { usePreferences } from '../contexts/PreferencesContext'
 import { useTheme, DEFAULT_PRESET } from '../contexts/ThemeContext'
 import AssistantCard from '../components/settings/AssistantCard'
 import VoiceCard from '../components/settings/VoiceCard'
+import ClipperCard from '../components/settings/ClipperCard'
 import NewsSourcesCard from '../components/settings/NewsSourcesCard'
 import NotificationsCard from '../components/settings/NotificationsCard'
 
@@ -530,6 +531,7 @@ export default function Settings() {
 
           <AssistantCard />
           <VoiceCard />
+          <ClipperCard />
           <NewsSourcesCard />
           <NotificationsCard />
         </div>

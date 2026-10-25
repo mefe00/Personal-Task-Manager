@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Send to Planning</title>
+    <style>
+      body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; min-width: 320px; color: #1c1c1e; }
+      label { display: block; font-weight: 600; margin-bottom: 4px; }
+      input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #c7c7cc; border-radius: 8px; font: inherit; }
+      button { margin-top: 10px; padding: 8px 16px; border: 0; border-radius: 999px; background: #0a84ff; color: #fff; font-weight: 600; cursor: pointer; }
+      p { color: #636366; }
+      #status { margin-left: 8px; color: #30a14e; }
+      @media (prefers-color-scheme: dark) { body { background: #1c1c1e; color: #f2f2f7; } input { background: #2c2c2e; color: #f2f2f7; border-color: #48484a; } p { color: #aeaeb2; } }
+    </style>
+  </head>
+  <body>
+    <form id="form">
+      <label for="appUrl">Planning address</label>
+      <input id="appUrl" type="url" required placeholder="http://localhost:5173" />
+      <p>Where your Planning app runs, for example http://localhost:5173 or your Netlify address. Clips open there, in the account signed in in this browser.</p>
+      <button type="submit">Save</button><span id="status"></span>
+    </form>
+    <script src="options.js"></script>
+  </body>
+</html>
