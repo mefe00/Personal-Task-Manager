@@ -47,3 +47,10 @@ skills-lock.json
 *.njsproj
 *.sln
 *.sw?
+
+# Packed browser extension and its private signing key (keep the key safe, never commit it)
+*.pem
+*.crx
+
+# Local MCP server configuration
+.mcp.json
