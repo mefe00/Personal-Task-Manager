@@ -20,6 +20,7 @@ import { useTimeLogs } from '../hooks/useTimeLogs'
 import Stopwatch from '../components/ui/Stopwatch'
 import WeatherCard from '../components/dashboard/WeatherCard'
 import NewsCard from '../components/dashboard/NewsCard'
+import MailCard from '../components/dashboard/MailCard'
 import DayRuler from '../components/dashboard/DayRuler'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
@@ -390,6 +391,9 @@ export default function Dashboard() {
                   </ul>
                 )}
               </section>
+
+              {/* Recent Emails (Last 5 Days) */}
+              <MailCard />
 
               {/* News: a compact card that opens into the full feed */}
               <NewsCard />
