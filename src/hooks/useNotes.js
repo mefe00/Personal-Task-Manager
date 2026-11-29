@@ -1,45 +1,70 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
-import { NOTE_COLUMNS, onNotesChanged } from '../lib/notes'
+import {
+  NOTE_COLUMNS,
+  NOTE_COLUMNS_LEGACY,
+  onNotesChanged,
+  sortNotesByUpdated,
+  reconcileExistingNotes,
+  hasReconciledNotes,
+  announceNotesChanged,
+} from '../lib/notes'
 
 /**
  * useNotes - Custom hook for the project_notes table (the research notebook).
  *
- * Fetches the current user's notes, newest first. When `projectId` is provided
- * it only returns notes for that project; otherwise it returns ALL of the
- * user's notes. The project name is joined in so notes can show which project
- * they belong to (general notes have an empty project). The list refreshes
- * when a note is saved elsewhere (the clip window, Tools, the Assistant) and
- * when the window regains focus.
+ * Placement & Scoping rules:
+ *  - When `projectId` is provided -> returns ONLY notes attached to that project.
+ *  - When `generalOnly: true` is provided -> returns ONLY General notes (`project_id IS NULL`).
+ *  - When neither is set (e.g. AI Assistant context) -> returns all user notes.
  *
- * @param {{ projectId?: string | null }} [options]
+ * Ordering:
+ *  - Always sorted by most recently updated first (`updated_at` DESC, fallback `created_at` DESC).
+ *
+ * @param {{ projectId?: string | null, generalOnly?: boolean }} [options]
  */
-export function useNotes({ projectId = null } = {}) {
+export function useNotes({ projectId = null, generalOnly = false } = {}) {
   const { user } = useAuth()
   const [notes, setNotes] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   const fetchNotes = useCallback(async () => {
-    let query = supabase
-      .from('project_notes')
-      .select(NOTE_COLUMNS)
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-    if (projectId) query = query.eq('project_id', projectId)
-    return query
-  }, [user, projectId])
+    const buildQuery = (cols, orderCol) => {
+      let query = supabase
+        .from('project_notes')
+        .select(cols)
+        .eq('user_id', user.id)
+        .order(orderCol, { ascending: false })
+      if (projectId) {
+        query = query.eq('project_id', projectId)
+      } else if (generalOnly) {
+        query = query.is('project_id', null)
+      }
+      return query
+    }
+
+    let res = await buildQuery(NOTE_COLUMNS, 'updated_at')
+    if (res.error && /updated_at/i.test(res.error.message || '')) {
+      res = await buildQuery(NOTE_COLUMNS_LEGACY, 'created_at')
+    }
+    return res
+  }, [user, projectId, generalOnly])
 
   useEffect(() => {
     if (!user) return undefined
     let isMounted = true
 
     const load = async () => {
+      // Run one-time reconciliation of existing notes for this user session
+      if (!hasReconciledNotes(user.id)) {
+        await reconcileExistingNotes(user.id)
+      }
       const { data, error } = await fetchNotes()
       if (!isMounted) return
       setError(error ? error.message : null)
-      if (!error) setNotes(data || [])
+      if (!error) setNotes(sortNotesByUpdated(data || []))
       setLoading(false)
     }
 
@@ -53,45 +78,65 @@ export function useNotes({ projectId = null } = {}) {
     }
   }, [user, fetchNotes])
 
-  /** Manually refetch the notes (e.g. after inserting a new one). */
+  /** Manually refetch the notes. */
   const refetch = useCallback(async () => {
     if (!user) return
     const { data, error } = await fetchNotes()
     if (error) setError(error.message)
-    else setNotes(data || [])
+    else setNotes(sortNotesByUpdated(data || []))
   }, [user, fetchNotes])
 
-  /** Put a saved row (from saveNote) into the list without a refetch. */
-  const upsertLocal = useCallback((row) => {
-    setNotes((prev) => [row, ...prev.filter((n) => n.id !== row.id)].sort((a, b) => b.created_at.localeCompare(a.created_at)))
-  }, [])
+  /**
+   * Put a saved row (from saveNote) into the list without a refetch.
+   * Respects strict placement: a note assigned to a project is removed from
+   * General, and a note moved to General/another project is removed from the current project.
+   */
+  const upsertLocal = useCallback(
+    (row) => {
+      if (!row) return
+      setNotes((prev) => {
+        const withoutRow = prev.filter((n) => n.id !== row.id)
+        if (projectId && row.project_id !== projectId) {
+          return withoutRow
+        }
+        if (generalOnly && row.project_id !== null) {
+          return withoutRow
+        }
+        return sortNotesByUpdated([row, ...withoutRow])
+      })
+    },
+    [projectId, generalOnly]
+  )
 
   /**
-   * Permanently delete a note. Used from the global Notes view — the note is
-   * removed everywhere (the row is gone from the database).
+   * Permanently delete a note.
    */
   const deleteNote = useCallback(async (id) => {
     const { error } = await supabase.from('project_notes').delete().eq('id', id)
     if (!error) {
       setNotes((prev) => prev.filter((n) => n.id !== id))
+      announceNotesChanged()
     }
     return { error }
   }, [])
 
   /**
-   * Detach a note from its project (project_id -> null) without deleting it.
-   * Used from the Project Details -> Project Notes view, so the note only
-   * disappears from THAT project but stays available in the global Notes view.
+   * Move a note from a project to General (`project_id -> null`) without deleting it.
    */
   const detachNote = useCallback(async (id) => {
-    const { error } = await supabase
+    const nowIso = new Date().toISOString()
+    let { error } = await supabase
       .from('project_notes')
-      .update({ project_id: null })
+      .update({ project_id: null, updated_at: nowIso })
       .eq('id', id)
+    if (error && /updated_at/i.test(error.message || '')) {
+      const retry = await supabase.from('project_notes').update({ project_id: null }).eq('id', id)
+      error = retry.error
+    }
 
     if (!error) {
-      // In a project-filtered view the note no longer belongs to this project.
       setNotes((prev) => prev.filter((n) => n.id !== id))
+      announceNotesChanged()
     }
     return { error }
   }, [])

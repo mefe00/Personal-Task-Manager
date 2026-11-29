@@ -135,10 +135,14 @@ The frontend fetches data through small, focused custom hooks (`useProjects`, `u
 ## Project Structure
 
 ```
+/database         # Supabase SQL: supabase_setup_all.sql, cron_notifications_setup.sql
+  /migrations     # individual idempotent scripts, one per phase
+/docs             # phase specs and AI reports (local notes, not code)
 /extension        # Send to Planning browser extension (Manifest V3)
-/scripts          # check-converters.mjs: self-check for the converters
+/public           # static files served as-is (favicon)
+/release          # packed extension (.crx) and its signing key (local only)
+/scripts          # check-converters.mjs, run-supabase-sql.sh, start-web-planlama.sh
 /src
-  /assets
   /components
     /auth          # ProtectedRoute, AuthShell (sign-in / register layout)
     /dashboard     # DayRuler, Weather card and the Instagram-style news feed
@@ -165,8 +169,8 @@ The frontend fetches data through small, focused custom hooks (`useProjects`, `u
 ### Database Setup
 The full backend schema is applied with one idempotent script. Open the Supabase SQL Editor and run either:
 
-- `supabase_setup_all.sql` - the complete setup in a single file (recommended), or
-- the individual scripts below, in order.
+- `database/supabase_setup_all.sql` - the complete setup in a single file (recommended), or
+- the individual scripts below from `database/migrations/`, in order.
 
 1. `supabase_schema.sql` - base schema (profiles, projects, tasks) with RLS policies.
 2. `phase6_sql_updates.sql` - storage buckets, cover images, and the `time_logs` table.
@@ -180,7 +184,7 @@ The full backend schema is applied with one idempotent script. Open the Supabase
 
 All of these scripts are idempotent: every policy, trigger, table, column, index, and function is created with a guard (`IF NOT EXISTS`, `DROP ... IF EXISTS`, or `CREATE OR REPLACE`), so they can be re-run at any time and will repair a partially applied database without raising `already exists` errors.
 
-The optional scheduled-email setup is separate: `cron_notifications_setup.sql` requires the `pg_cron` and `pg_net` extensions plus a deployed `send-daily-summary` Edge Function, and it needs your project ref and service-role key pasted in before running.
+The optional scheduled-email setup is separate: `database/cron_notifications_setup.sql` requires the `pg_cron` and `pg_net` extensions plus a deployed `send-daily-summary` Edge Function, and it needs your project ref and service-role key pasted in before running.
 
 ### Applying SQL from the Terminal (optional)
 Instead of pasting scripts into the SQL Editor, migrations can be applied with the helper script. Add the connection string (Dashboard -> Project Settings -> Database -> Connection string -> URI) to `.env`, which is gitignored:
@@ -192,7 +196,7 @@ SUPABASE_DB_URL=postgresql://postgres.YOUR_PROJECT_REF:YOUR_DB_PASSWORD@aws-0-YO
 Then run:
 
 ```bash
-./run-supabase-sql.sh supabase_setup_all.sql --verify
+./scripts/run-supabase-sql.sh database/supabase_setup_all.sql --verify
 ```
 
 The script applies the file through `psql` inside a throwaway `postgres:16-alpine` container (no local PostgreSQL client required) and never prints the connection string. Because it is not `VITE_`-prefixed, Vite never exposes it to the browser.

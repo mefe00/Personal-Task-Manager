@@ -18,20 +18,13 @@ dist-ssr
 !.env.example
 
 # Phase documentation, AI reports, and SQL setup scripts (not part of the published project)
-00_MASTER_PLAN_AND_RULES.md
-0[1-9]_PHASE_*.md
-10_PHASE_*.md
-AI_REPORT_PHASE_*.md
-supabase_schema.sql
-*_sql_updates.sql
-phase9_task4_invite_support.sql
-supabase_setup_all.sql
-cron_notifications_setup.sql
-SQL_report.md
+docs/
+database/
+MAJOR-REVISION.md
 
 # Local database / launch tooling (personal setup helpers)
-run-supabase-sql.sh
-start-web-planlama.sh
+scripts/run-supabase-sql.sh
+scripts/start-web-planlama.sh
 
 # Agent tooling (local skill bundle)
 .agents/
@@ -49,6 +42,7 @@ skills-lock.json
 *.sw?
 
 # Packed browser extension and its private signing key (keep the key safe, never commit it)
+release/
 *.pem
 *.crx
 

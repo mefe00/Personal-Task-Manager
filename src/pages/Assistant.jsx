@@ -7,8 +7,10 @@ import { useTasks } from '../hooks/useTasks'
 import { useProjects } from '../hooks/useProjects'
 import { useTimeLogs } from '../hooks/useTimeLogs'
 import { useNotes } from '../hooks/useNotes'
+import { useReminders } from '../hooks/useReminders'
 import { usePreferences } from '../contexts/PreferencesContext'
 import { PROVIDERS, providerFor, modelFor, buildSystemPrompt, sendChat, describeError } from '../lib/assistant'
+import { getEmailsForAiAssistant, getCachedRecentEmails, MAIL_CHANGED_EVENT } from '../lib/mail'
 import { pdfToMarkdown } from '../lib/convert'
 import { cn } from '../lib/utils'
 import NoteEditor from '../components/notes/NoteEditor'
@@ -18,7 +20,7 @@ const CHAT_KEY = 'planning.assistant.chat'
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 const SUGGESTIONS = [
   'How many tasks do I have today?',
-  'What is overdue?',
+  'Summarize my recent emails and extract tasks or meetings',
   'Summarize my latest research notes',
   'What should I focus on next?',
 ]
@@ -145,6 +147,7 @@ export default function Assistant() {
   const { projects, loading: projectsLoading } = useProjects()
   const { logs, loading: logsLoading } = useTimeLogs()
   const { notes, loading: notesLoading } = useNotes()
+  const { reminders } = useReminders()
 
   const [messages, setMessages] = useState(readChat)
   const [draft, setDraft] = useState('')
@@ -152,10 +155,26 @@ export default function Assistant() {
   const [attachments, setAttachments] = useState([]) // { id, name, text, cut }
   const [reading, setReading] = useState(false)
   const [saving, setSaving] = useState(null) // reply being saved to Notes
+  const [emails, setEmails] = useState(getCachedRecentEmails)
   const controller = useRef(null)
   const partial = useRef('')
   const endRef = useRef(null)
   const fileInput = useRef(null)
+
+  useEffect(() => {
+    let mounted = true
+    const loadMails = () => {
+      getEmailsForAiAssistant().then((list) => {
+        if (mounted) setEmails(list || [])
+      })
+    }
+    loadMails()
+    window.addEventListener(MAIL_CHANGED_EVENT, loadMails)
+    return () => {
+      mounted = false
+      window.removeEventListener(MAIL_CHANGED_EVENT, loadMails)
+    }
+  }, [])
 
   const apiKey = preferences?.ai_api_key
   const provider = PROVIDERS[providerFor(apiKey)]
@@ -212,10 +231,12 @@ export default function Assistant() {
 
     let reply
     try {
+      const freshEmails = await getEmailsForAiAssistant()
+      setEmails(freshEmails)
       reply = await sendChat({
         apiKey,
         model,
-        system: buildSystemPrompt({ tasks, projects, logs, notes }),
+        system: buildSystemPrompt({ tasks, projects, logs, notes, emails: freshEmails, reminders }),
         // Skip error bubbles, and start at a user turn even when the saved
         // window was trimmed mid-exchange (the API requires that).
         messages: history
@@ -312,7 +333,7 @@ export default function Assistant() {
                 <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                   {dataLoading
                     ? 'Reading your planner…'
-                    : `Reads ${tasks.length} tasks, ${projects.length} projects, ${notes.length} notes and ${logs.length} time logs. ${provider.label} · ${model}`}
+                    : `Reads ${tasks.length} tasks, ${projects.length} projects, ${notes.length} notes, ${emails.length} recent emails and ${logs.length} time logs. ${provider.label} · ${model}`}
                 </p>
                 <div className="mt-8 w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {SUGGESTIONS.map((s, i) => (

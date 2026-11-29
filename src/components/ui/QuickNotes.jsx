@@ -2,9 +2,9 @@ import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { StickyNote, X, FolderKanban, Send, Trash2, Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../contexts/AuthContext'
 import { useProjects } from '../../hooks/useProjects'
+import { saveNote } from '../../lib/notes'
 import { cn } from '../../lib/utils'
 
 const DRAFT_KEY = 'quick_notes_draft'
@@ -82,14 +82,13 @@ export function NotePad({ autoFocus = false, rows = 6 }) {
     }
 
     setSending(true)
-    const { error } = await supabase.from('project_notes').insert([
-      {
-        user_id: user.id,
-        // empty selection => general note (project_id = null)
-        project_id: selectedProjectId || null,
-        content: note.trim(),
-      },
-    ])
+    const { error } = await saveNote({
+      userId: user.id,
+      kind: 'note',
+      // empty selection => general note (project_id = null); project selected => only that project
+      project_id: selectedProjectId || null,
+      content: note.trim(),
+    })
     setSending(false)
 
     if (error) {
@@ -97,7 +96,7 @@ export function NotePad({ autoFocus = false, rows = 6 }) {
       return
     }
 
-    toast.success(selectedProjectId ? 'Note sent to project' : 'Note saved')
+    toast.success(selectedProjectId ? 'Note added to project' : 'Note saved to General Notes')
     clearPad()
   }
 

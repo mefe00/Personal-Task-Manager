@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { AlertTriangle, ArrowLeft, FolderKanban, GitBranch, ExternalLink, Plus, ListTodo, LayoutList, LayoutGrid, StickyNote, Unlink, Users } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, FolderKanban, GitBranch, ExternalLink, Plus, ListTodo, LayoutList, LayoutGrid, StickyNote, Users } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useProjects } from '../hooks/useProjects'
 import { useTasks } from '../hooks/useTasks'
@@ -14,6 +14,9 @@ import KanbanBoard from '../components/tasks/KanbanBoard'
 import TeamTab from '../components/projects/TeamTab'
 import TeamPalette from '../components/projects/TeamPalette'
 import ActivePill from '../components/ui/ActivePill'
+import NoteCard from '../components/notes/NoteCard'
+import NoteEditor from '../components/notes/NoteEditor'
+import NoteReaderModal from '../components/notes/NoteReaderModal'
 import { buildTaskTree, collectDescendantIds, cn } from '../lib/utils'
 
 /**
@@ -29,7 +32,13 @@ export default function ProjectDetails() {
   const navigate = useNavigate()
   const { projects, loading: projectsLoading } = useProjects()
   const { tasks, loading: tasksLoading, createTask, updateTask, toggleTask, toggleTaskCascade, deleteTask } = useTasks()
-  const { notes: projectNotes, loading: notesLoading, detachNote } = useNotes({ projectId })
+  const {
+    notes: projectNotes,
+    loading: notesLoading,
+    detachNote,
+    deleteNote,
+    upsertLocal: upsertProjectNote,
+  } = useNotes({ projectId })
   const { user } = useAuth()
 
   // View mode: 'list' | 'kanban' | 'team'
@@ -37,6 +46,10 @@ export default function ProjectDetails() {
   // Task editor modal (create / edit)
   const [creating, setCreating] = useState(false)
   const [editingTask, setEditingTask] = useState(null)
+  // Project Note reader / editor state
+  const [readingNote, setReadingNote] = useState(null)
+  const [editingNote, setEditingNote] = useState(null)
+  const [confirmDeleteNoteId, setConfirmDeleteNoteId] = useState(null)
 
   // IMPORTANT: `project` and `projectTasks` must be declared BEFORE the
   // useTeam() call and the isAdmin check below. Consuming them earlier hits
@@ -187,8 +200,20 @@ export default function ProjectDetails() {
     if (error) {
       toast.error(`Couldn't remove note from project: ${error.message || error}`)
     } else {
-      toast.success('Removed from project — still in your Notes')
+      toast.success('Moved to General Notes')
     }
+  }
+
+  const requestDeleteProjectNote = async (noteId) => {
+    if (confirmDeleteNoteId !== noteId) {
+      setConfirmDeleteNoteId(noteId)
+      window.setTimeout(() => setConfirmDeleteNoteId((c) => (c === noteId ? null : c)), 3500)
+      return
+    }
+    const { error } = await deleteNote(noteId)
+    setConfirmDeleteNoteId(null)
+    if (error) toast.error(`Couldn't delete note: ${error.message || error}`)
+    else toast.success('Note deleted')
   }
 
   /**
@@ -551,16 +576,34 @@ export default function ProjectDetails() {
 
       {/* ===== Project Notes ===== */}
       <div className="mt-10">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-blue-500/15 text-blue-500">
-            <StickyNote className="w-4 h-4" />
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-2">
+            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-blue-500/15 text-blue-500">
+              <StickyNote className="w-4 h-4" />
+            </div>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+              Project Notes
+              <span className="ml-2 text-sm font-normal text-slate-500 dark:text-slate-400">
+                ({projectNotes.length})
+              </span>
+            </h2>
           </div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-            Project Notes
-            <span className="ml-2 text-sm font-normal text-slate-500 dark:text-slate-400">
-              ({projectNotes.length})
-            </span>
-          </h2>
+
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() =>
+              setEditingNote({
+                kind: 'note',
+                project_id: projectId,
+                tags: [],
+              })
+            }
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-ink/[0.06] hover:bg-ink/10 text-slate-800 dark:text-slate-100 text-sm font-semibold transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            New Note
+          </motion.button>
         </div>
 
         {notesLoading ? (
@@ -575,47 +618,39 @@ export default function ProjectDetails() {
           <div className="text-center py-12 panel rounded-2xl">
             <StickyNote className="w-10 h-10 text-slate-400 mx-auto mb-3" />
             <p className="text-slate-500 dark:text-slate-400 text-sm">
-              No notes for this project yet. Use the Note button (bottom-right) and
-              select this project to add one.
+              No notes for this project yet. Click &ldquo;New Note&rdquo; above or use the Quick Note button (bottom-right) and select this project.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {projectNotes.map((note) => (
-              <motion.div
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+            {projectNotes.map((note, index) => (
+              <NoteCard
                 key={note.id}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="panel rounded-2xl p-4 flex flex-col justify-between gap-3"
-              >
-                <p className="text-sm text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words">
-                  {note.content}
-                </p>
-                <div className="flex items-center justify-between">
-                  <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-medium">
-                    {note.projects?.name || project.name}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-slate-400 dark:text-slate-500">
-                      {note.created_at
-                        ? new Date(note.created_at).toLocaleDateString('en-US')
-                        : ''}
-                    </span>
-                    <button
-                      onClick={() => handleDetachNote(note.id)}
-                      className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-amber-500 hover:bg-amber-500/10 transition-all"
-                      title="Remove from this project (keeps the note in your Notes)"
-                      aria-label="Remove note from this project"
-                    >
-                      <Unlink className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </motion.div>
+                note={note}
+                index={index}
+                projectName={project.name}
+                onRead={setReadingNote}
+                onEdit={setEditingNote}
+                onDetach={handleDetachNote}
+                onDelete={requestDeleteProjectNote}
+                confirmingDelete={confirmDeleteNoteId === note.id}
+              />
             ))}
           </div>
         )}
       </div>
+
+      <NoteReaderModal
+        note={readingNote}
+        onClose={() => setReadingNote(null)}
+        onEdit={setEditingNote}
+      />
+
+      <NoteEditor
+        note={editingNote}
+        onClose={() => setEditingNote(null)}
+        onSaved={upsertProjectNote}
+      />
 
       {/* ===== Task editor modals (create / edit) ===== */}
             <TaskEditorModal

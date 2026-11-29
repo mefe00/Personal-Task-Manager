@@ -16,8 +16,8 @@ import {
   Sparkles,
   PictureInPicture2,
   Wrench,
+  Bell,
 } from 'lucide-react'
-import toast from 'react-hot-toast'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
 import { useStopwatch } from '../../contexts/StopwatchContext'
@@ -29,6 +29,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/projects', label: 'Projects', icon: FolderKanban, end: false },
   { to: '/tasks', label: 'Tasks', icon: ListTodo, end: false },
+  { to: '/reminders', label: 'Reminders', icon: Bell, end: false },
   { to: '/notes', label: 'Notes', icon: StickyNote, end: false },
   { to: '/media', label: 'Media', icon: Film, end: false },
   { to: '/assistant', label: 'Assistant', icon: Sparkles, end: false },
@@ -144,8 +145,18 @@ export default function AppNav() {
 
   // Pop the stopwatch and note pad out into a small always-handy window.
   const openMiniMode = () => {
-    const popup = window.open('/mini-widget', 'planning-mini', 'width=350,height=500,popup=1')
-    if (!popup) toast.error('Allow pop-ups for this site to open Mini mode')
+    const targetUrl = `${window.location.origin}/mini-widget`
+    const popup = window.open(
+      targetUrl,
+      'planning-mini',
+      'width=360,height=540,popup=1,resizable=yes,scrollbars=yes'
+    )
+    if (popup) {
+      popup.focus()
+    } else {
+      // Fallback if browser blocks pop-ups or on mobile devices
+      navigate('/mini-widget')
+    }
     close()
   }
 

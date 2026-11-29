@@ -3,13 +3,14 @@ import Modal from '../ui/Modal'
 import NoteForm from './NoteForm'
 
 /**
- * NoteEditor - NoteForm in a modal. `note` null keeps it closed; a row edits
- * that note; a partial object without id ({ content, kind, ... }) creates a
- * new note prefilled from Tools, the Assistant or an AI report.
+ * NoteEditor - NoteForm in a spacious centered modal with a blurred backdrop.
+ * `note` null keeps it closed; a row edits that note; a partial object without
+ * id ({ content, kind, ... }) creates a new note prefilled from Tools, the
+ * Assistant or an AI report.
  */
 export default function NoteEditor({ note, onClose, onSaved }) {
   return (
-    <Modal isOpen={Boolean(note)} onClose={onClose} title={note?.id ? 'Edit note' : 'Save to Notes'} wide>
+    <Modal isOpen={Boolean(note)} onClose={onClose} title={note?.id ? 'Edit note' : 'Save to Notes'} size="xl">
       {note && (
         <NoteForm
           key={note.id || 'new'}

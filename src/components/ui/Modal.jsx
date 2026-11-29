@@ -5,7 +5,16 @@ import { X } from 'lucide-react'
  * Modal - Reusable modal: an iOS-style card that springs in over a blurred scrim.
  * Used for creating/editing projects and other forms.
  */
-export default function Modal({ isOpen, onClose, title, children, wide = false }) {
+export default function Modal({ isOpen, onClose, title, children, wide = false, size = null }) {
+  const maxWidthClass =
+    size === 'xl'
+      ? 'max-w-3xl'
+      : size === '2xl'
+        ? 'max-w-4xl'
+        : wide
+          ? 'max-w-2xl'
+          : 'max-w-md'
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -28,7 +37,7 @@ export default function Modal({ isOpen, onClose, title, children, wide = false }
             className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
           >
             <div
-              className={`w-full ${wide ? 'max-w-2xl' : 'max-w-md'} max-h-[calc(100dvh-2rem)] overflow-y-auto pointer-events-auto panel rounded-3xl p-6`}
+              className={`w-full ${maxWidthClass} max-h-[calc(100dvh-2rem)] overflow-y-auto pointer-events-auto panel rounded-3xl p-6`}
             >
               {/* Header */}
               <div className="flex items-center justify-between mb-6">

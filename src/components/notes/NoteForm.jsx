@@ -4,9 +4,10 @@ import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../contexts/AuthContext'
 import { useProjects } from '../../hooks/useProjects'
-import { NOTE_KINDS, saveNote, safeUrl } from '../../lib/notes'
+import { NOTE_KINDS, saveNote, safeUrl, stripHtmlToText } from '../../lib/notes'
 import { cn } from '../../lib/utils'
 import TagInput from './TagInput'
+import NoteRichEditor from './NoteRichEditor'
 
 const FIELD =
   'w-full px-4 py-3 rounded-xl bg-field border border-line text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all'
@@ -32,9 +33,9 @@ function useTagSuggestions() {
 }
 
 /**
- * NoteForm - Fields of one notebook entry: kind, title, content, source,
- * project and tags. Shared by the note editor, the clip window, Tools and the
- * Assistant. Resolves through onSaved(row) once the row is stored.
+ * NoteForm - Fields of one notebook entry: kind, title, content (with rich
+ * formatting toolbar), source, project and tags. Shared by the note editor,
+ * the clip window, Tools and the Assistant.
  */
 export default function NoteForm({ initial, onSaved, onCancel, submitLabel = 'Save', autoFocus = 'content' }) {
   const { user } = useAuth()
@@ -53,10 +54,12 @@ export default function NoteForm({ initial, onSaved, onCancel, submitLabel = 'Sa
 
   const set = (key) => (e) => setFields((f) => ({ ...f, [key]: e.target.value }))
   const image = fields.kind === 'image' && safeUrl(fields.content.split('\n')[0].trim())
+  const usesRichEditor = fields.kind !== 'code' && fields.kind !== 'image'
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!fields.content.trim() && !fields.title.trim() && !fields.source_url.trim()) {
+    const hasBody = stripHtmlToText(fields.content).trim().length > 0 || fields.content.trim().length > 0
+    if (!hasBody && !fields.title.trim() && !fields.source_url.trim()) {
       toast.error('Add some content first')
       return
     }
@@ -118,15 +121,23 @@ export default function NoteForm({ initial, onSaved, onCancel, submitLabel = 'Sa
         <label htmlFor="note-content" className={LABEL}>
           {fields.kind === 'image' ? 'Image address' : 'Content'}
         </label>
-        <textarea
-          id="note-content"
-          value={fields.content}
-          onChange={set('content')}
-          rows={fields.kind === 'image' ? 2 : 8}
-          autoFocus={autoFocus === 'content'}
-          spellCheck={fields.kind !== 'code'}
-          className={cn(FIELD, 'resize-y', fields.kind === 'code' && 'font-mono text-[13px]')}
-        />
+        {usesRichEditor ? (
+          <NoteRichEditor
+            value={fields.content}
+            onChange={(html) => setFields((f) => ({ ...f, content: html }))}
+            autoFocus={autoFocus === 'content'}
+          />
+        ) : (
+          <textarea
+            id="note-content"
+            value={fields.content}
+            onChange={set('content')}
+            rows={fields.kind === 'image' ? 3 : 14}
+            autoFocus={autoFocus === 'content'}
+            spellCheck={fields.kind !== 'code'}
+            className={cn(FIELD, 'resize-y', fields.kind === 'code' && 'font-mono text-[13px] min-h-[280px]')}
+          />
+        )}
       </div>
 
       <div>

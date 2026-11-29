@@ -4,6 +4,7 @@ import AppNav from '../components/ui/AppNav'
 import QuickNotes from '../components/ui/QuickNotes'
 import VoiceCommand from '../components/ui/VoiceCommand'
 import { useEmailNotifications } from '../hooks/useEmailNotifications'
+import { useReminderNotifications } from '../hooks/useReminders'
 
 /**
  * MainLayout - Application shell.
@@ -19,6 +20,7 @@ import { useEmailNotifications } from '../hooks/useEmailNotifications'
 export default function MainLayout() {
   const location = useLocation()
   useEmailNotifications()
+  useReminderNotifications()
 
   return (
     <div className="canvas min-h-screen">

@@ -17,7 +17,7 @@ export const PROVIDERS = {
   },
   gemini: {
     label: 'Google Gemini',
-    models: ['gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-flash-latest'],
+    models: ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.5-flash'],
     owns: (model) => model.startsWith('gemini-'),
   },
   openai: {
@@ -58,9 +58,11 @@ export const localDate = (d) =>
 // demand (a tool call) if answers start to need older or longer ones.
 const MAX_NOTES = 40
 const NOTE_PREVIEW = 600
+const MAX_EMAILS = 25
+const EMAIL_PREVIEW = 900
 
 /** System prompt with the user's live data, so the model can answer from it. */
-export function buildSystemPrompt({ tasks, projects, logs, notes = [], now = new Date() }) {
+export function buildSystemPrompt({ tasks, projects, logs, notes = [], emails = [], reminders = [], now = new Date() }) {
   const today = localDate(now)
   const projectName = new Map(projects.map((p) => [p.id, p.name]))
   const titleOf = new Map(tasks.map((t) => [t.id, t.title]))
@@ -99,9 +101,24 @@ export function buildSystemPrompt({ tasks, projects, logs, notes = [], now = new
     return `- ${head}\n  ${body.replace(/\s+/g, ' ')}`
   })
 
+  const emailLines = (emails || []).slice(0, MAX_EMAILS).map((m, idx) => {
+    const bodyText = (m.body || m.snippet || '').replace(/\s+/g, ' ').trim()
+    const body = bodyText.length > EMAIL_PREVIEW ? `${bodyText.slice(0, EMAIL_PREVIEW)}…` : bodyText
+    return `- [Mail #${idx + 1}] From: ${m.sender} | Subject: "${m.subject}" | Date: ${m.date}\n  ${body}`
+  })
+
+  const reminderLines = (reminders || []).slice(0, 50).map((r) => {
+    const parts = [`"${r.title}"`, `${r.reminder_date} ${r.reminder_time?.slice(0, 5) || ''}`.trim()]
+    if (r.category) parts.push(`category: ${r.category}`)
+    if (r.location) parts.push(`location: ${r.location}`)
+    if (r.people) parts.push(`people: ${r.people}`)
+    return `- ${parts.join(' | ')}`
+  })
+
   return [
     "You are the assistant inside Planning, the user's personal planner and research workspace for hardware, firmware and web projects.",
-    'Answer questions about their tasks, projects, tracked time and research notes using only the data below and any files attached to the message. If they do not answer the question, say so plainly.',
+    'Answer questions about their tasks, projects, tracked time, research notes, reminders and recent emails (last 5 days) using only the data below and any files attached to the message. If they do not answer the question, say so plainly.',
+    'When asked to summarize daily emails, read a specific email, or extract tasks, dates or meetings from emails, inspect the Recent Emails section carefully and report the exact sender, subject, dates and actionable items.',
     'For questions, be brief: plain text and short "- " lists, no emoji. When asked to write, organize, summarize or convert something, use Markdown (headings, lists, tables, code blocks) as the content needs.',
     '',
     `Now: ${now.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${Intl.DateTimeFormat().resolvedOptions().timeZone}). Today's date is ${today}.`,
@@ -112,11 +129,17 @@ export function buildSystemPrompt({ tasks, projects, logs, notes = [], now = new
     `Tasks (${tasks.length} total, ${openCount} open${tasks.length > MAX_TASKS ? `, first ${MAX_TASKS} listed` : ''}):`,
     ...taskLines,
     '',
+    `Reminders (${reminders.length}):`,
+    ...(reminderLines.length ? reminderLines : ['- none']),
+    '',
     `Tracked time, last 30 days (total ${formatDuration(total)}, hh:mm:ss):`,
     ...days.map((d) => `- ${d}: ${formatDuration(perDay[d])}`),
     '',
     `Research notes (${notes.length}, newest first${notes.length > MAX_NOTES ? `, latest ${MAX_NOTES} shown` : ''}, long ones shortened):`,
     ...(noteLines.length ? noteLines : ['- none']),
+    '',
+    `Recent emails (last 5 days, ${emails.length} loaded):`,
+    ...(emailLines.length ? emailLines : ['- none (no mail account connected or no emails in the last 5 days)']),
   ].join('\n')
 }
 
@@ -222,8 +245,8 @@ export async function geminiFetch({ apiKey, models, action, body, signal }) {
     try {
       return await openGemini({ apiKey, model, action, body, signal })
     } catch (err) {
-      const overloaded = err.status === 503 || err.status === 429
-      if (!overloaded || i === models.length - 1) throw err
+      const retryable = err.status === 503 || err.status === 429 || err.status === 404 || err.status === 400
+      if (!retryable || i === models.length - 1) throw err
     }
   }
 }

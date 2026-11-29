@@ -17,6 +17,7 @@ import UpdatePassword from './pages/UpdatePassword'
 import MiniWidget from './pages/MiniWidget'
 import Clip from './pages/Clip'
 import Tools from './pages/Tools'
+import Reminders from './pages/Reminders'
 
 /**
  * Main App component - Defines all application routes.
@@ -83,6 +84,7 @@ function App() {
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/:projectId" element={<ProjectDetails />} />
         <Route path="/tasks" element={<TaskView />} />
+        <Route path="/reminders" element={<Reminders />} />
         <Route path="/media" element={<MediaTracker />} />
         <Route path="/notes" element={<Notes />} />
         <Route path="/profile" element={<Profile />} />
