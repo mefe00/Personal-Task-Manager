@@ -6,11 +6,10 @@ import {
   LogOut,
   ShieldCheck,
   Sparkles,
-  ChevronDown,
-  ChevronUp,
   Info,
   Loader2,
   CalendarClock,
+  AlertCircle,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Modal from '../ui/Modal'
@@ -23,7 +22,6 @@ import {
   getMailConfig,
   saveMailConfig,
   getMailSession,
-  saveMailSession,
   authenticateMailProvider,
   disconnectMailAccount,
   fetchRecentEmails,
@@ -42,7 +40,7 @@ const formatMailDate = (iso) => {
 }
 
 /**
- * NotificationsCard (Mail System) - Direct OAuth 2.0 mail integration
+ * NotificationsCard (Mail System) - Zero-effort OAuth 2.0 mail integration
  * for Google Gmail and Microsoft Outlook with a strict 5-day window,
  * zero database storage, in-app mail reader, and AI agent analysis.
  */
@@ -56,9 +54,8 @@ export default function NotificationsCard() {
   const [emails, setEmails] = useState([])
   const [loading, setLoading] = useState(false)
   const [connecting, setConnecting] = useState(false)
+  const [setupNotice, setSetupNotice] = useState(null)
   const [selectedMail, setSelectedMail] = useState(null)
-  const [showAdvanced, setShowAdvanced] = useState(false)
-  const [manualToken, setManualToken] = useState('')
   const [aiResult, setAiResult] = useState(null) // { title, text, loading }
 
   useEffect(() => {
@@ -103,12 +100,14 @@ export default function NotificationsCard() {
   }, [session?.accessToken, session?.provider])
 
   const handleProviderSelect = (providerId) => {
+    setSetupNotice(null)
     const updated = saveMailConfig({ provider: providerId })
     setConfig(updated)
   }
 
   const handleConnect = async () => {
     setConnecting(true)
+    setSetupNotice(null)
     try {
       const nextSession = await authenticateMailProvider(config.provider)
       if (nextSession) {
@@ -116,27 +115,14 @@ export default function NotificationsCard() {
         toast.success(`${MAIL_PROVIDERS[config.provider]?.name} bağlandı`)
       }
     } catch (err) {
-      toast.error(err.message || 'Mail bağlantısı kurulamadı')
-      setShowAdvanced(true)
+      if (err?.code === 'OAUTH_NOT_CONFIGURED') {
+        setSetupNotice(err.message)
+      } else {
+        toast.error(err.message || 'Mail bağlantısı kurulamadı')
+      }
     } finally {
       setConnecting(false)
     }
-  }
-
-  const handleManualTokenConnect = (e) => {
-    e.preventDefault()
-    if (!manualToken.trim()) {
-      toast.error('Lütfen geçerli bir OAuth erişim tokenı girin')
-      return
-    }
-    const next = saveMailSession({
-      provider: config.provider,
-      accessToken: manualToken.trim(),
-      expiresIn: 3600,
-    })
-    setManualToken('')
-    setSession(next)
-    toast.success('Mail oturumu başlatıldı')
   }
 
   const handleDisconnect = async () => {
@@ -234,7 +220,7 @@ export default function NotificationsCard() {
       {/* Step 1: Select Mail Provider */}
       <div className="mb-4">
         <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">
-          1. E-Posta Sağlayıcısı Seçin
+          E-Posta Sağlayıcısı Seçin
         </label>
         <div className="grid grid-cols-2 gap-2.5">
           {Object.values(MAIL_PROVIDERS).map((p) => {
@@ -253,7 +239,7 @@ export default function NotificationsCard() {
               >
                 <span className="text-sm font-semibold">{p.name}</span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  {p.badge} · Salt Okunur OAuth 2.0
+                  {p.badge}
                 </span>
               </button>
             )
@@ -292,65 +278,10 @@ export default function NotificationsCard() {
             {activeProvider.name} ile Giriş Yap ve İzinleri Onayla
           </button>
 
-          <button
-            type="button"
-            onClick={() => setShowAdvanced((v) => !v)}
-            className="w-full flex items-center justify-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 py-1"
-          >
-            {showAdvanced ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            OAuth Client ID / Doğrudan Erişim Ayarları
-          </button>
-
-          {showAdvanced && (
-            <div className="p-4 rounded-xl bg-well border border-line space-y-3 text-xs">
-              <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  {config.provider === 'gmail' ? 'Google OAuth Client ID' : 'Microsoft Entra (Azure) Client ID'}
-                </label>
-                <input
-                  type="text"
-                  value={config.provider === 'gmail' ? config.googleClientId : config.microsoftClientId}
-                  onChange={(e) =>
-                    setConfig(
-                      saveMailConfig(
-                        config.provider === 'gmail'
-                          ? { googleClientId: e.target.value }
-                          : { microsoftClientId: e.target.value }
-                      )
-                    )
-                  }
-                  placeholder={
-                    config.provider === 'gmail'
-                      ? 'xxxx.apps.googleusercontent.com'
-                      : '00000000-0000-0000-0000-000000000000'
-                  }
-                  className="w-full px-3 py-2 rounded-lg bg-field border border-line text-slate-900 dark:text-white font-mono text-xs"
-                />
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                  Redirect URI: <code className="px-1 rounded bg-field">{window.location.origin}/settings</code>
-                </p>
-              </div>
-
-              <form onSubmit={handleManualTokenConnect} className="pt-2 border-t border-line space-y-2">
-                <label className="block font-medium text-slate-700 dark:text-slate-300">
-                  veya OAuth 2.0 Erişim Token&apos;ı ile Hızlı Bağlan
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    value={manualToken}
-                    onChange={(e) => setManualToken(e.target.value)}
-                    placeholder="ya29.a0... / EwB4A8l6..."
-                    className="flex-1 px-3 py-2 rounded-lg bg-field border border-line text-slate-900 dark:text-white font-mono text-xs"
-                  />
-                  <button
-                    type="submit"
-                    className="px-3.5 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700"
-                  >
-                    Bağla
-                  </button>
-                </div>
-              </form>
+          {setupNotice && (
+            <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-2.5 text-xs text-amber-700 dark:text-amber-300">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">{setupNotice}</p>
             </div>
           )}
         </div>
@@ -363,7 +294,7 @@ export default function NotificationsCard() {
                 {MAIL_PROVIDERS[session.provider]?.name || 'Bağlı Hesap'}
               </p>
               <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                {session.email || 'OAuth 2.0 Oturumu Aktif'}
+                {session.email || 'Hesap Bağlı'}
               </p>
             </div>
 

@@ -4,13 +4,14 @@ import { supabase } from './supabaseClient'
  * Direct OAuth 2.0 Mail Integration (Gmail REST API & Microsoft Graph API)
  *
  * Design principles (Workflow 2):
+ *  - Zero-effort end-user UX: user simply selects Gmail or Outlook, signs in
+ *    via the standard OAuth 2.0 popup, approves read-only permission, and
+ *    views their last 5 days of emails in-app.
  *  - Zero database bloat: emails are NEVER stored in Supabase PostgreSQL.
  *  - Strict 5-day window: only emails received within the last 5 days are
- *    fetched from the provider's API and kept in an ephemeral in-memory /
- *    sessionStorage cache for the active session.
- *  - Read-only least-privilege OAuth scopes (`gmail.readonly`, `Mail.Read`).
- *  - AI Agent access: controlled by an explicit user permission toggle
- *    (`aiAccessEnabled`).
+ *    fetched from the provider's API.
+ *  - Never redirects the browser to a raw Supabase JSON 400 error page if a
+ *    provider is not enabled on Supabase Auth.
  */
 
 export const MAIL_RETENTION_DAYS = 5
@@ -19,12 +20,15 @@ export const MAIL_CHANGED_EVENT = 'planning:mail-changed'
 const SESSION_TOKEN_KEY = 'planning.mail.oauth.session'
 const CONFIG_STORAGE_KEY = 'planning.mail.config'
 const CACHE_STORAGE_KEY = 'planning.mail.cache.5d'
+const OAUTH_CHANNEL = 'planning-mail-oauth'
+const DEFAULT_GOOGLE_CLIENT_ID =
+  '2567230426-n20tgg4drv3u1o6t4vce10v6aaeagb0a.apps.googleusercontent.com'
 
 export const MAIL_PROVIDERS = {
   gmail: {
     id: 'gmail',
     name: 'Google Gmail',
-    badge: 'Gmail API',
+    badge: 'Google Hesabı ile Bağlan',
     scope: 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/userinfo.email',
     authUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
     supabaseProvider: 'google',
@@ -32,7 +36,7 @@ export const MAIL_PROVIDERS = {
   outlook: {
     id: 'outlook',
     name: 'Microsoft Outlook',
-    badge: 'Microsoft Graph',
+    badge: 'Microsoft Hesabı ile Bağlan',
     scope: 'https://graph.microsoft.com/Mail.Read https://graph.microsoft.com/User.Read',
     authUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
     supabaseProvider: 'azure',
@@ -44,22 +48,18 @@ export function getFiveDayCutoff(now = new Date()) {
   return new Date(now.getTime() - MAIL_RETENTION_DAYS * 24 * 60 * 60 * 1000)
 }
 
-/** Read non-sensitive mail configuration (selected provider, AI permission, optional custom Client IDs). */
+/** Read non-sensitive mail configuration (selected provider, AI permission). */
 export function getMailConfig() {
   try {
     return {
       provider: 'gmail',
       aiAccessEnabled: true,
-      googleClientId: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
-      microsoftClientId: import.meta.env.VITE_MICROSOFT_CLIENT_ID || '',
       ...JSON.parse(localStorage.getItem(CONFIG_STORAGE_KEY) || '{}'),
     }
   } catch {
     return {
       provider: 'gmail',
       aiAccessEnabled: true,
-      googleClientId: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
-      microsoftClientId: import.meta.env.VITE_MICROSOFT_CLIENT_ID || '',
     }
   }
 }
@@ -171,75 +171,159 @@ export function captureMailOAuthCallbackFromUrl() {
 }
 
 /**
+ * Check whether a social OAuth provider ('google' or 'azure') is actually enabled
+ * on the current Supabase project before ever redirecting the browser.
+ * Prevents the raw `{"code":400,"error_code":"validation_failed","msg":"Unsupported provider: provider is not enabled"}` page!
+ */
+async function isSupabaseOAuthProviderEnabled(supabaseProviderName) {
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
+  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+  if (!supabaseUrl || !supabaseAnonKey) return false
+  try {
+    const res = await fetch(`${supabaseUrl}/auth/v1/settings`, {
+      headers: { apikey: supabaseAnonKey },
+    })
+    if (!res.ok) return false
+    const settings = await res.json()
+    return Boolean(settings?.external?.[supabaseProviderName])
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Open a popup OAuth window and wait for the access token callback.
+ * Listens across BroadcastChannel, localStorage storage events, and postMessage
+ * so it succeeds even when Cross-Origin-Opener-Policy severs `window.opener`.
+ */
+function openOAuthPopupWindow(url, providerId) {
+  return new Promise((resolve, reject) => {
+    const startedAt = Date.now()
+    const popup = window.open(url, 'planning-mail-oauth', 'width=520,height=660,popup=1')
+    if (!popup) {
+      reject(new Error('Pop-up penceresi engellendi. Lütfen tarayıcınızdan bu site için pop-up izni verin.'))
+      return
+    }
+
+    let settled = false
+    let bc = null
+
+    const finishSuccess = (session) => {
+      if (settled) return
+      settled = true
+      cleanup()
+      try {
+        popup.close()
+      } catch {
+        /* ignore */
+      }
+      window.dispatchEvent(new Event(MAIL_CHANGED_EVENT))
+      resolve(session)
+    }
+
+    const finishError = (message) => {
+      if (settled) return
+      settled = true
+      cleanup()
+      try {
+        popup.close()
+      } catch {
+        /* ignore */
+      }
+      reject(new Error(message))
+    }
+
+    const handlePayload = (data) => {
+      if (!data || settled) return
+      if (data.type === 'PLANNING_MAIL_OAUTH_SUCCESS' && data.accessToken) {
+        const session = saveMailSession({
+          provider: data.provider || providerId,
+          accessToken: data.accessToken,
+          expiresIn: data.expiresIn,
+        })
+        finishSuccess(session)
+      } else if (data.type === 'PLANNING_MAIL_OAUTH_ERROR') {
+        finishError(data.error || 'OAuth girişi iptal edildi veya reddedildi.')
+      }
+    }
+
+    const onMessage = (e) => {
+      if (e.origin !== window.location.origin) return
+      handlePayload(e.data)
+    }
+
+    const onStorage = (e) => {
+      if (e.key === SESSION_TOKEN_KEY && e.newValue) {
+        const s = getMailSession()
+        if (s?.accessToken) finishSuccess(s)
+      }
+    }
+
+    try {
+      bc = new BroadcastChannel(OAUTH_CHANNEL)
+      bc.onmessage = (e) => handlePayload(e.data)
+    } catch {
+      /* BroadcastChannel unavailable */
+    }
+
+    window.addEventListener('message', onMessage)
+    window.addEventListener('storage', onStorage)
+
+    const timer = setInterval(() => {
+      // Check if localStorage received a fresh session from the callback window
+      const current = getMailSession()
+      if (current?.accessToken && new Date(current.connectedAt).getTime() >= startedAt - 2000) {
+        finishSuccess(current)
+        return
+      }
+      if (popup.closed && !settled) {
+        finishError('Giriş penceresi tamamlanmadan kapatıldı.')
+      }
+    }, 500)
+
+    function cleanup() {
+      window.removeEventListener('message', onMessage)
+      window.removeEventListener('storage', onStorage)
+      clearInterval(timer)
+      try {
+        bc?.close()
+      } catch {
+        /* ignore */
+      }
+    }
+  })
+}
+
+/**
  * Launch OAuth 2.0 Authentication for the chosen mail provider.
- *  1. If a Google / Microsoft OAuth Client ID is configured, opens a clean
- *     OAuth 2.0 popup window (`response_type=token`, read-only scope).
- *  2. Otherwise, checks if the user's active Supabase session already carries
- *     a `provider_token`, or initiates Supabase OAuth for that provider.
  */
 export async function authenticateMailProvider(providerId) {
   const provider = MAIL_PROVIDERS[providerId] || MAIL_PROVIDERS.gmail
-  const config = getMailConfig()
   const clientId =
     provider.id === 'gmail'
-      ? (config.googleClientId || import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim()
-      : (config.microsoftClientId || import.meta.env.VITE_MICROSOFT_CLIENT_ID || '').trim()
+      ? (import.meta.env.VITE_GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID).trim()
+      : (import.meta.env.VITE_MICROSOFT_CLIENT_ID || '').trim()
 
-  // Option A: Direct OAuth 2.0 popup with Client ID
+  // Path 1: Direct Google / Microsoft OAuth 2.0 popup via env Client ID
   if (clientId) {
-    return new Promise((resolve, reject) => {
-      const redirectUri = `${window.location.origin}/settings`
-      const state = `planning_mail_${provider.id}_${Math.random().toString(36).slice(2, 10)}`
-      const url = new URL(provider.authUrl)
-      url.searchParams.set('client_id', clientId)
-      url.searchParams.set('redirect_uri', redirectUri)
-      url.searchParams.set('response_type', 'token')
-      url.searchParams.set('scope', provider.scope)
-      url.searchParams.set('state', state)
-      if (provider.id === 'gmail') {
-        url.searchParams.set('include_granted_scopes', 'true')
-        url.searchParams.set('prompt', 'consent select_account')
-      } else {
-        url.searchParams.set('prompt', 'select_account')
-      }
-
-      const popup = window.open(url.toString(), 'planning-mail-oauth', 'width=520,height=660,popup=1')
-      if (!popup) {
-        reject(new Error('Pop-up penceresi engellendi. Lütfen bu site için pop-up izni verin.'))
-        return
-      }
-
-      let settled = false
-      const cleanup = () => {
-        window.removeEventListener('message', onMessage)
-        clearInterval(timer)
-      }
-
-      const onMessage = (e) => {
-        if (e.origin !== window.location.origin) return
-        if (e.data?.type === 'PLANNING_MAIL_OAUTH_SUCCESS') {
-          settled = true
-          cleanup()
-          const session = saveMailSession({
-            provider: e.data.provider || provider.id,
-            accessToken: e.data.accessToken,
-            expiresIn: e.data.expiresIn,
-          })
-          resolve(session)
-        }
-      }
-
-      window.addEventListener('message', onMessage)
-      const timer = setInterval(() => {
-        if (popup.closed && !settled) {
-          cleanup()
-          reject(new Error('Giriş penceresi kapatıldı.'))
-        }
-      }, 600)
-    })
+    const redirectUri = `${window.location.origin}/settings`
+    const state = `planning_mail_${provider.id}_${Math.random().toString(36).slice(2, 10)}`
+    const url = new URL(provider.authUrl)
+    url.searchParams.set('client_id', clientId)
+    url.searchParams.set('redirect_uri', redirectUri)
+    url.searchParams.set('response_type', 'token')
+    url.searchParams.set('scope', provider.scope)
+    url.searchParams.set('state', state)
+    if (provider.id === 'gmail') {
+      url.searchParams.set('include_granted_scopes', 'true')
+      url.searchParams.set('prompt', 'consent select_account')
+    } else {
+      url.searchParams.set('prompt', 'select_account')
+    }
+    return openOAuthPopupWindow(url.toString(), provider.id)
   }
 
-  // Option B: Check if Supabase session already has a provider_token or trigger Supabase OAuth
+  // Path 2: Check if active Supabase session already has a provider_token
   const { data: sessionData } = await supabase.auth.getSession()
   if (sessionData?.session?.provider_token) {
     return saveMailSession({
@@ -250,11 +334,24 @@ export async function authenticateMailProvider(providerId) {
     })
   }
 
-  const { error } = await supabase.auth.signInWithOAuth({
+  // Path 3: Verify if the provider is enabled in Supabase Auth before redirecting!
+  const enabledOnSupabase = await isSupabaseOAuthProviderEnabled(provider.supabaseProvider)
+  if (!enabledOnSupabase) {
+    const envVarName = provider.id === 'gmail' ? 'VITE_GOOGLE_CLIENT_ID' : 'VITE_MICROSOFT_CLIENT_ID'
+    const err = new Error(
+      `${provider.name} ile giriş yapabilmek için proje yapılandırmasında (${envVarName}) veya Supabase Auth -> Providers -> ${provider.supabaseProvider === 'google' ? 'Google' : 'Azure'} bölümünde OAuth sağlayıcısının aktif edilmesi gerekiyor.`
+    )
+    err.code = 'OAUTH_NOT_CONFIGURED'
+    err.providerId = provider.id
+    throw err
+  }
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
     provider: provider.supabaseProvider,
     options: {
       redirectTo: `${window.location.origin}/settings#mail`,
       scopes: provider.scope,
+      skipBrowserRedirect: true,
       queryParams: {
         access_type: 'online',
         prompt: 'consent',
@@ -262,11 +359,11 @@ export async function authenticateMailProvider(providerId) {
     },
   })
 
-  if (error) {
-    throw new Error(
-      `${provider.name} OAuth başlatılamadı (${error.message}). Settings -> Mail bölümünden OAuth Client ID veya Erişim Token'ı ile doğrudan bağlanabilirsiniz.`
-    )
+  if (error || !data?.url) {
+    throw new Error(error?.message || `${provider.name} giriş sayfası açılamadı.`)
   }
+
+  window.location.assign(data.url)
   return null
 }
 
@@ -300,7 +397,6 @@ function extractGmailBody(payload) {
     return decodeBase64Url(payload.body.data)
   }
   if (payload.parts?.length) {
-    // Prefer text/plain, fallback to text/html
     for (const part of payload.parts) {
       if (part.mimeType === 'text/plain' && part.body?.data) {
         return decodeBase64Url(part.body.data)
@@ -346,7 +442,6 @@ async function fetchGmailRecent(accessToken, maxResults = 25) {
   const listData = await listRes.json()
   const messages = listData.messages || []
 
-  // Also fetch user's email address from profile
   let accountEmail = ''
   try {
     const profRes = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile', {
@@ -486,7 +581,6 @@ export function getCachedRecentEmails() {
 export async function fetchRecentEmails({ force = false } = {}) {
   let session = getMailSession()
 
-  // Also check if Supabase Auth just redirected back with a provider_token
   if (!session) {
     const { data } = await supabase.auth.getSession()
     if (data?.session?.provider_token) {

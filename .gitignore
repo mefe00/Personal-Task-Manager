@@ -45,6 +45,7 @@ skills-lock.json
 release/
 *.pem
 *.crx
+client_secret*.json
 
 # Local MCP server configuration
 .mcp.json
